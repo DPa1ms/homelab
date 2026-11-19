@@ -1,12 +1,12 @@
 
 # Homelab
 
-This is my slef-hosted homelab built on Proxmox VE. It is focused on learning infrastructire management, networking, automation, security, and self-hosted services.
+This is my self-hosted homelab built on Proxmox VE. It is focused on learning infrastructure management, networking, automation, security, and self-hosted services.
 
 ## Project Goals
 
 - Build and maintain a self-hosted environment
-- Learn virtualuzation and linux administration
+- Learn virtualization and Linux administration
 - Automate configuration and deployment with Ansible
 - Deploy containerized applications using Docker Compose
 - Implement secure remote access using Tailscale
