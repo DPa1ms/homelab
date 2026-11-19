@@ -1,0 +1,8 @@
+---
+- name: Homelab infrastructure placeholder
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Confirm playbook is a placeholder
+      ansible.builtin.debug:
+        msg: "Placeholder only; no host configuration is applied."
