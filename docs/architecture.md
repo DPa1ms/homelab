@@ -1,0 +1,229 @@
+# Homelab Architecture
+
+## 1. Overview
+
+The homelab is built around an HP EliteDesk 800 G6 Mini running Proxmox VE.
+
+The environment is designed to provide a self-hosted infrastructure platform for virtualization, networking, automation, security, and application hosting.
+
+Services are separated into dedicated virtual machines and containers to improve isolation, simplify maintenance, and make backups and recovery more manageable.
+
+## 2. Physical Hardware
+
+### Hypervisor
+
+| Component | Specification |
+|---|---|
+| Manufacturer | HP |
+| Model | EliteDesk 800 G6 Mini |
+| Hypervisor | Proxmox VE |
+| CPU | Intel Core i7-10700 |
+| CPU Cores | 8 cores / 16 threads |
+| Memory | 32 GB RAM |
+
+### Primary Storage
+
+| Component | Specification |
+|---|---|
+| Manufacturer | Western Digital |
+| Model | PC SN730 SDBPNTY-512G-1006 |
+| Interface | M.2 NVMe |
+| Capacity | 512 GB |
+
+### Planned Secondary Storage
+
+A second internal drive is planned for dedicated backup storage.
+
+| Component | Planned Specification |
+|---|---|
+| Form Factor | 2.5-inch |
+| Interface | SATA |
+| Capacity | 2 TB |
+| Purpose | Proxmox VM and container backups |
+
+An additional external backup destination will be considered for disaster recovery.
+
+## 3. Proxmox Storage Architecture
+
+The primary NVMe drive is partitioned using LVM.
+
+Proxmox currently uses two storage locations.
+
+### Current Storage Configuration
+
+| Storage | Type | Capacity | Purpose |
+|---|---|---:|---|
+| local | Directory | ~93.94 GiB | ISOs, backups, container templates |
+| local-lvm | LVM-thin | ~348.82 GiB | VM disks and LXC root filesystems |
+
+### LVM Allocation
+
+| Logical Volume | Capacity | Purpose |
+|---|---:|---|
+| pve-root | 96 GiB | Proxmox operating system |
+| pve-swap | 8 GiB | Swap |
+| pve-data | ~348.82 GiB | Thin-provisioned guest storage |
+
+### Storage Design Decisions
+
+- VM and container disks reside on `local-lvm`.
+- ISO images and container templates reside on `local`.
+- The existing root filesystem is not intended for long-term backup storage.
+- The planned 2 TB HDD will be configured as separate backup storage.
+- Thin-provisioned storage usage will be monitored to prevent over-allocation.
+
+## 4. Virtualization Architecture
+
+The environment separates infrastructure services into dedicated guests.
+
+### Guest Resource Allocation
+
+| Guest | Type | Services | vCPU | RAM | Disk |
+|---|---|---|---:|---:|---:|
+| dns | Unprivileged LXC | AdGuard Home | 1 | 512 MB | 4 GB |
+| apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget | 4 | 8 GB | 32 GB |
+| vault | Debian VM | Docker, Vaultwarden, Tailscale | 2 | 2 GB | 16 GB |
+| tmpl-debian | VM Template | Golden Debian image | N/A | N/A | ~4 GB |
+
+Monitoring and additional security services will be introduced in a later phase.
+
+### Guest Responsibilities
+
+#### dns
+
+Provides network-wide DNS filtering and DNS management through AdGuard Home.
+
+#### apps
+
+Hosts general-purpose applications using Docker Compose.
+
+Initial services include:
+
+- Nginx Proxy Manager
+- Actual Budget
+
+Additional applications may be deployed here as the environment grows.
+
+#### vault
+
+Provides self-hosted password management through Vaultwarden and remote connectivity through Tailscale.
+
+#### tmpl-debian
+
+A standardized Debian golden image used to create future virtual machines consistently.
+
+## 5. Network Architecture
+
+The homelab uses static IP assignments for infrastructure guests.
+
+The actual addressing plan is maintained in a private record and is not committed to the public repository.
+
+### Network Components
+
+| Component | Responsibility |
+|---|---|
+| Router | Gateway and DHCP |
+| Proxmox | Hypervisor management |
+| AdGuard Home | Internal DNS filtering |
+| Cloudflare | Public DNS and DNS management |
+| Tailscale | Secure remote connectivity |
+
+### Addressing
+
+Static addresses will be assigned outside the router's DHCP allocation range.
+
+The following components require reserved addresses:
+
+- Proxmox host
+- DNS container
+- Applications VM
+- Vault VM
+
+### Domain and DNS
+
+A personally owned domain is managed through Cloudflare.
+
+The domain will support internal service naming and DNS-01 certificate validation.
+
+Cloudflare API access is restricted to the required DNS permissions for the relevant zone.
+
+### Remote Access
+
+Tailscale provides secure remote connectivity to the homelab.
+
+MagicDNS and HTTPS certificate functionality are enabled in the Tailscale administration console.
+
+Public access to individual services will be evaluated separately rather than assumed to be necessary.
+
+## 6. Application Architecture
+
+Applications are deployed using Docker Compose on their designated guests.
+
+Host-specific configuration is maintained under `hosts/`.
+
+Shared infrastructure automation is maintained under `ansible/`.
+
+Each application has its own Compose configuration to simplify independent deployment, updates, and maintenance.
+
+Environment templates may be committed, but actual credentials and secrets must never be stored in Git.
+
+## 7. Automation and Configuration Management
+
+Ansible is used to manage common server configuration and application infrastructure.
+
+Shared automation includes:
+
+- User management
+- SSH hardening
+- System updates
+- Fail2ban
+- Docker installation
+- Tailscale installation and configuration
+
+Reusable roles are maintained centrally to avoid duplicating configuration between hosts.
+
+## 8. Security Architecture
+
+Security is incorporated throughout the infrastructure lifecycle.
+
+Current practices include:
+
+- Unprivileged LXC containers where appropriate.
+- Dedicated guests for different service responsibilities.
+- SSH-based administration.
+- Tailscale for remote access.
+- Cloudflare API tokens with restricted permissions.
+- Gitleaks secret detection.
+- Pre-commit YAML and formatting checks.
+- Environment files excluded from version control.
+- Documentation of security decisions and operational procedures.
+
+Additional monitoring, vulnerability assessment, and host hardening will be introduced in later phases.
+
+## 9. Backup and Recovery Architecture
+
+The initial backup strategy will use a dedicated internal 2 TB HDD.
+
+Planned backup responsibilities include:
+
+- Proxmox VM backups.
+- LXC container backups.
+- Important application data.
+- Configuration backups.
+
+Backup retention, scheduling, and restoration procedures will be documented before real application data and credentials are introduced.
+
+An additional external backup destination will be evaluated to protect against complete host failure.
+
+## 10. Future Expansion
+
+Potential future additions include:
+
+- Infrastructure monitoring.
+- Security monitoring and auditing.
+- Additional self-hosted applications.
+- Automated backup verification.
+- External backup storage.
+- Network segmentation and VLANs.
+
+New services should follow the existing documentation, security, and backup practices before being introduced into production use.

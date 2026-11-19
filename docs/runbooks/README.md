@@ -1,0 +1,342 @@
+# Homelab Runbooks
+
+## 1. Overview
+
+This directory contains operational procedures for maintaining, troubleshooting, and recovering the homelab infrastructure.
+
+Runbooks provide repeatable instructions for common administrative tasks and unexpected incidents.
+
+The goal is to make infrastructure maintenance predictable and ensure that important recovery procedures are documented before they are needed.
+
+Runbooks should be updated whenever infrastructure changes affect an existing procedure.
+
+## 2. Runbook Standards
+
+All operational procedures should follow these principles:
+
+- Provide clear, repeatable instructions.
+- Identify the affected host or service.
+- Document prerequisites and required access.
+- Include verification steps.
+- Identify potential risks before performing disruptive operations.
+- Include recovery or rollback instructions where practical.
+- Never include passwords, API tokens, or other secrets.
+
+Procedures should be tested before being considered complete.
+
+## 3. Proxmox Maintenance
+
+### 3.1 System Updates
+
+Proxmox should receive regular updates to maintain security and stability.
+
+General maintenance procedure:
+
+1. Review available updates.
+2. Check the current state of running guests.
+3. Confirm that recent backups exist.
+4. Review update documentation for potentially disruptive changes.
+5. Apply updates during a suitable maintenance window.
+6. Reboot if required.
+7. Verify that Proxmox and its guests are functioning correctly.
+
+Useful commands:
+
+Check the Proxmox version:
+
+```bash
+pveversion -v
+```
+
+Refresh package information:
+
+```bash
+apt update
+```
+
+Review available updates:
+
+```bash
+apt list --upgradable
+```
+
+Apply updates only after reviewing the proposed changes:
+
+```bash
+apt full-upgrade
+```
+
+### 3.2 Storage Monitoring
+
+Monitor storage utilization regularly.
+
+Useful commands:
+
+```bash
+pvesm status
+```
+
+```bash
+df -h
+```
+
+```bash
+lsblk
+```
+
+```bash
+lvs -a
+```
+
+Pay particular attention to:
+
+- Root filesystem utilization.
+- LVM-thin pool utilization.
+- Backup storage capacity.
+- Thin-provisioned disk allocation.
+
+Do not allow the thin pool to become completely full.
+
+## 4. Virtual Machine and Container Management
+
+### 4.1 Guest Status
+
+Guest status can be reviewed through the Proxmox web interface.
+
+The Proxmox command-line tools can also be used.
+
+List virtual machines:
+
+```bash
+qm list
+```
+
+List containers:
+
+```bash
+pct list
+```
+
+### 4.2 Guest Maintenance
+
+Before performing maintenance on a guest:
+
+1. Identify the affected guest.
+2. Review its running services.
+3. Confirm that a recent backup exists.
+4. Notify anyone who may depend on the service.
+5. Perform the maintenance.
+6. Verify that the guest and its services are functioning.
+
+Avoid unnecessary reboots of infrastructure services such as DNS.
+
+## 5. Application Maintenance
+
+Docker applications are maintained independently through their respective Compose directories.
+
+### 5.1 Updating Applications
+
+General update procedure:
+
+1. Identify the application being updated.
+2. Review the image release notes.
+3. Confirm that application data is backed up.
+4. Review the current Compose configuration.
+5. Pull the updated image.
+6. Recreate the affected service.
+7. Verify application functionality.
+8. Review logs for errors.
+
+Example commands:
+
+Navigate to the application directory:
+
+```bash
+cd /path/to/application
+```
+
+Pull updated images:
+
+```bash
+docker compose pull
+```
+
+Review the Compose configuration:
+
+```bash
+docker compose config
+```
+
+Recreate the application:
+
+```bash
+docker compose up -d
+```
+
+Review running containers:
+
+```bash
+docker compose ps
+```
+
+Review application logs:
+
+```bash
+docker compose logs --tail=100
+```
+
+The actual application paths will depend on the host directory structure.
+
+### 5.2 Application Troubleshooting
+
+When an application becomes unavailable:
+
+1. Verify that the guest is running.
+2. Check Docker container status.
+3. Review application logs.
+4. Check network connectivity.
+5. Verify reverse proxy configuration if applicable.
+6. Check available storage.
+7. Restore from backup if necessary.
+
+## 6. Backup and Recovery
+
+Backup and recovery procedures are critical to the reliability of the homelab.
+
+The planned backup destination is a dedicated internal 2 TB HDD.
+
+### 6.1 Backup Requirements
+
+The backup strategy should cover:
+
+- Proxmox virtual machines.
+- LXC containers.
+- Application persistent data.
+- Docker Compose configurations.
+- Important system configurations.
+- Relevant encryption and recovery material.
+
+Secrets must be handled securely during backup operations.
+
+### 6.2 Backup Verification
+
+Backups should be checked regularly.
+
+Verification should include:
+
+- Confirming backup jobs completed successfully.
+- Checking backup file availability.
+- Reviewing storage utilization.
+- Performing periodic restoration tests.
+
+A successful backup job does not guarantee that a backup can be restored.
+
+### 6.3 Restoration
+
+General restoration procedure:
+
+1. Identify the failed guest or application.
+2. Identify the most recent known-good backup.
+3. Confirm the backup is accessible.
+4. Review the restoration requirements.
+5. Restore to the appropriate destination.
+6. Verify service functionality.
+7. Document the restoration.
+
+Detailed restoration instructions will be added after the backup infrastructure is implemented and tested.
+
+## 7. DNS Maintenance
+
+AdGuard Home provides DNS filtering and DNS management for the homelab.
+
+When DNS becomes unavailable:
+
+1. Verify that the DNS container is running.
+2. Check container resource utilization.
+3. Verify network connectivity.
+4. Check AdGuard Home service status.
+5. Review application logs.
+6. Test DNS resolution.
+7. Verify router DNS configuration.
+
+Useful test command:
+
+```bash
+nslookup example.com
+```
+
+A DNS outage may affect access to multiple services, so DNS should be treated as critical infrastructure.
+
+## 8. Reverse Proxy and Certificate Maintenance
+
+Nginx Proxy Manager will manage reverse proxy configurations and certificates.
+
+Certificate management will use DNS-01 validation through Cloudflare where appropriate.
+
+### Certificate Troubleshooting
+
+When certificate issuance or renewal fails:
+
+1. Identify the affected domain.
+2. Check certificate expiration.
+3. Verify Cloudflare API token validity.
+4. Confirm the token has the required DNS permissions.
+5. Review DNS records.
+6. Check Nginx Proxy Manager logs.
+7. Review certificate issuance errors.
+
+Never place Cloudflare API tokens in documentation or version control.
+
+Detailed certificate renewal procedures will be added after Nginx Proxy Manager is deployed.
+
+## 9. Security Incident Response
+
+If suspicious activity or a potential compromise is detected:
+
+1. Identify the affected system.
+2. Restrict access where necessary to contain the incident.
+3. Preserve relevant logs.
+4. Identify potentially compromised credentials.
+5. Revoke or rotate affected credentials.
+6. Assess the integrity of affected services.
+7. Restore from trusted backups if necessary.
+8. Document the incident and corrective actions.
+
+Do not assume that simply restarting a compromised service resolves the underlying issue.
+
+## 10. Documentation Maintenance
+
+Runbooks should evolve alongside the infrastructure.
+
+Whenever a new service is deployed:
+
+- Document its startup and shutdown procedures.
+- Record its configuration location.
+- Document its backup requirements.
+- Record common troubleshooting steps.
+- Document its recovery procedure.
+
+Runbooks should be reviewed after significant infrastructure changes.
+
+## 11. Planned Runbooks
+
+The following procedures will be expanded into dedicated documents as the infrastructure develops.
+
+| Runbook | Description | Status |
+|---|---|---|
+| Proxmox maintenance | Host updates and maintenance | Initial documentation |
+| Guest management | VM and LXC administration | Initial documentation |
+| Application updates | Docker application maintenance | Initial documentation |
+| Backup and recovery | Guest and application restoration | Pending implementation |
+| DNS troubleshooting | AdGuard Home maintenance | Pending implementation |
+| Certificate renewal | Cloudflare DNS-01 and NPM | Pending implementation |
+| Security incident response | Incident containment and recovery | Initial documentation |
+
+## 12. Related Documentation
+
+- [Homelab Architecture](../architecture.md)
+- [Proxmox Host Setup](../proxmox/host-setup.md)
+- [DNS Host](../hosts/dns.md)
+- [Applications Host](../hosts/apps.md)
+- [Vault Host](../hosts/vault.md)
+- [Security Documentation](../security/README.md)

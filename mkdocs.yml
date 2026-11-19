@@ -1,0 +1,69 @@
+---
+site_name: Homelab Documentation
+site_description: Documentation, architecture, and operational guides for my homelab infrastructure.
+site_author: Homelab Administrator
+
+repo_name: DPa1ms/homelab
+repo_url: https://github.com/DPa1ms/homelab
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.instant
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+  palette:
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+    - scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+
+  - Infrastructure:
+      - Architecture: architecture.md
+      - Proxmox Host: proxmox/host-setup.md
+
+  - Security:
+      - Security Standards: security/README.md
+
+  - Operations:
+      - Runbooks: runbooks/README.md
+
+  - Decisions:
+      - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md

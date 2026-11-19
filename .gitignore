@@ -1,0 +1,61 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Secrets
+secrets/
+*.secret
+*.secrets
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Backups and database files
+backups/
+*.backup
+*.bak
+*.dump
+*.sql.gz
+
+# Ansible files
+ansible/inventory/hosts.yml
+ansible/**/vault.yml
+*.retry
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+site/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Proxmox and VM artifacts
+*.iso
+*.qcow2
+*.vmdk
+*.vdi
+*.raw
