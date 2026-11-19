@@ -1,6 +1,7 @@
-
 # ADR 0001: Hypervisor and Repository Architecture
 
+**Date** 11/18/26
+**Status:** Accepted
 **Decision:** Proxmox VE with a hybrid repository structure
 
 ## Context
@@ -10,6 +11,7 @@ The homelab requires a virtualization platform capable of hosting multiple isola
 The infrastructure also needs a maintainable configuration repository that supports documentation, automation, version control, and future expansion.
 
 The primary goals are:
+
 - Run multiple isolated services on a single physical host.
 - Separate infrastructure services from application workloads.
 - Automate repeatable configuration tasks.

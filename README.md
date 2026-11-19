@@ -1,4 +1,3 @@
-
 # Homelab
 
 This is my self-hosted homelab built on Proxmox VE. It is focused on learning infrastructure management, networking, automation, security, and self-hosted services.

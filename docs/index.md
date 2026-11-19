@@ -100,9 +100,9 @@ The infrastructure is being implemented in phases to ensure that documentation, 
 
 | Phase | Description | Status |
 |---|---|---|
-| 0 | Preparation and repository foundation | In progress |
-| 1 | Proxmox host configuration | Pending |
-| 2 | Storage and backup preparation | Pending |
+| 0 | Preparation and repository foundation | Complete |
+| 1 | Wiki and Docs pipeline | In Progress |
+| 2 | Proxmox host install and hardening | Pending |
 | 3 | Debian template and Ansible baseline | Pending |
 | 4 | DNS infrastructure | Pending |
 | 5 | Applications infrastructure | Pending |

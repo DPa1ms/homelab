@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-This directory contains operational procedures for maintaining, troubleshooting, and recovering the homelab infrastructure.
+The runbooks directory contains operational procedures for maintaining, troubleshooting, and recovering the homelab infrastructure.
 
 Runbooks provide repeatable instructions for common administrative tasks and unexpected incidents.
 

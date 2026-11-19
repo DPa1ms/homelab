@@ -261,7 +261,7 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Gitleaks pre-commit hook installed.
 - [x] Gitleaks detection tested.
 - [x] YAML validation configured.
-- [ ] GitHub Actions security workflow implemented.
+- [x] GitHub Actions security workflow implemented.
 - [ ] Regular repository secret scanning verified.
 
 ### Account Security

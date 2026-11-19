@@ -16,7 +16,7 @@ The hypervisor provides the virtualization platform for all homelab virtual mach
 | Hypervisor | Proxmox VE |
 | CPU | Intel Core i7-10700 |
 | CPU Cores | 8 cores / 16 threads |
-| Memory | 31 GiB |
+| Memory | 32 GB |
 | Primary Storage | 512 GB WD PC SN730 NVMe SSD |
 
 ## 2. Installation
