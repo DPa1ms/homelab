@@ -67,3 +67,4 @@ nav:
 
   - Decisions:
       - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md
+      - ADR 0002 - Backup Strategy: decisions/0002-backup-strategy.md

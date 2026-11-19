@@ -16,6 +16,7 @@ Services are separated into dedicated virtual machines and containers to improve
 |---|---|
 | Manufacturer | HP |
 | Model | EliteDesk 800 G6 Mini |
+| Hostname | pveLab |
 | Hypervisor | Proxmox VE |
 | CPU | Intel Core i7-10700 |
 | CPU Cores | 8 cores / 16 threads |
@@ -30,18 +31,11 @@ Services are separated into dedicated virtual machines and containers to improve
 | Interface | M.2 NVMe |
 | Capacity | 512 GB |
 
-### Planned Secondary Storage
+### Backup Storage
 
-A second internal drive is planned for dedicated backup storage.
+Backups are stored off-site in Google Drive rather than on a second local drive.
 
-| Component | Planned Specification |
-|---|---|
-| Form Factor | 2.5-inch |
-| Interface | SATA |
-| Capacity | 2 TB |
-| Purpose | Proxmox VM and container backups |
-
-An additional external backup destination will be considered for disaster recovery.
+Data is encrypted by restic on the host before upload. See [Backup and Recovery Architecture](#9-backup-and-recovery-architecture) and [ADR 0002](decisions/0002-backup-strategy.md).
 
 ## 3. Proxmox Storage Architecture
 
@@ -69,7 +63,8 @@ Proxmox currently uses two storage locations.
 - VM and container disks reside on `local-lvm`.
 - ISO images and container templates reside on `local`.
 - The existing root filesystem is not intended for long-term backup storage.
-- The planned 2 TB HDD will be configured as separate backup storage.
+- The `local` storage keeps the two most recent weekly guest backups for fast restores.
+- Off-site backups are stored in Google Drive.
 - Thin-provisioned storage usage will be monitored to prevent over-allocation.
 
 ## 4. Virtualization Architecture
@@ -127,6 +122,7 @@ The actual addressing plan is maintained in a private record and is not committe
 | AdGuard Home | Internal DNS filtering |
 | Cloudflare | Public DNS and DNS management |
 | Tailscale | Secure remote connectivity |
+| Google Drive | Encrypted off-site backups |
 
 ### Addressing
 
@@ -202,18 +198,25 @@ Additional monitoring, vulnerability assessment, and host hardening will be intr
 
 ## 9. Backup and Recovery Architecture
 
-The initial backup strategy will use a dedicated internal 2 TB HDD.
+Infrastructure is rebuilt from Git and Ansible, so backups cover only the data that cannot be recreated.
 
-Planned backup responsibilities include:
+Backups are encrypted with restic and stored in Google Drive through rclone. The full reasoning is recorded in [ADR 0002: Backup Strategy](decisions/0002-backup-strategy.md).
 
-- Proxmox VM backups.
-- LXC container backups.
-- Important application data.
-- Configuration backups.
+### Backup Tiers
 
-Backup retention, scheduling, and restoration procedures will be documented before real application data and credentials are introduced.
+| Tier | Contents | Schedule | Retention | Estimated Size |
+|---|---|---|---|---:|
+| 1 — Application data | Vaultwarden data, Actual Budget data, Nginx Proxy Manager data and certificates, AdGuard Home configuration, Proxmox host configuration | Daily | 7 daily, 4 weekly | < 1 GB total |
+| 2 — Guest images (optional) | Proxmox backups of `dns`, `apps`, and `vault` | Weekly | 2 on `local`, 4 in Google Drive | ~16–28 GB total |
 
-An additional external backup destination will be evaluated to protect against complete host failure.
+### Recovery Objectives
+
+- **Recovery point objective:** 1 day for application data, 7 days for guest images.
+- **Retention:** approximately one month.
+
+These objectives reflect the low impact of data loss: passwords change infrequently and budget entries can be re-entered manually.
+
+Backup scheduling and restoration procedures will be documented and tested before real application data and credentials are introduced.
 
 ## 10. Future Expansion
 
@@ -223,7 +226,7 @@ Potential future additions include:
 - Security monitoring and auditing.
 - Additional self-hosted applications.
 - Automated backup verification.
-- External backup storage.
+- Optional local backup disk for faster restores.
 - Network segmentation and VLANs.
 
 New services should follow the existing documentation, security, and backup practices before being introduced into production use.

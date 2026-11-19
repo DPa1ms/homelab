@@ -170,7 +170,7 @@ Used for:
 
 - ISO images.
 - Container templates.
-- Proxmox backups.
+- The two most recent weekly guest backups.
 
 **local-lvm**
 
@@ -179,7 +179,7 @@ Used for:
 - Virtual machine disks.
 - LXC container root filesystems.
 
-The planned secondary 2 TB internal HDD will be configured as dedicated backup storage.
+Off-site backups are stored in Google Drive. See [ADR 0002](../decisions/0002-backup-strategy.md).
 
 ## 6. Host Maintenance
 
@@ -216,17 +216,15 @@ Additional host hardening will be documented as it is implemented.
 
 The current primary NVMe drive contains both the Proxmox operating system and guest storage.
 
-A secondary internal 2 TB HDD is planned for dedicated backup storage.
+Off-site backups protect against failure of this drive or the whole host. They are encrypted with restic and stored in Google Drive.
 
-The backup strategy will include:
+The backup strategy includes:
 
-- VM backups.
-- LXC container backups.
-- Proxmox configuration backups.
-- Application configuration backups.
-- Documented restoration procedures.
+- Daily backups of application data and Proxmox host configuration (`/etc/pve`, `/etc/network/interfaces`).
+- Weekly Proxmox backups of `dns`, `apps`, and `vault`, kept on `local` and copied to Google Drive.
+- Documented and tested restoration procedures.
 
-An external or off-site backup destination will be considered for protection against physical host failure.
+The `tmpl-debian` template is not backed up because it can be rebuilt.
 
 ## 9. Useful Administration Commands
 

@@ -203,7 +203,27 @@ When an application becomes unavailable:
 
 Backup and recovery procedures are critical to the reliability of the homelab.
 
-The planned backup destination is a dedicated internal 2 TB HDD.
+Backups are encrypted with restic and stored in Google Drive through rclone. See [ADR 0002](../decisions/0002-backup-strategy.md) for the full design.
+
+Useful commands:
+
+List snapshots:
+
+```bash
+restic -r rclone:gdrive:homelab-restic snapshots
+```
+
+Restore the latest snapshot to a temporary directory:
+
+```bash
+restic -r rclone:gdrive:homelab-restic restore latest --target /tmp/restore
+```
+
+Check repository integrity:
+
+```bash
+restic -r rclone:gdrive:homelab-restic check --read-data-subset=5%
+```
 
 ### 6.1 Backup Requirements
 

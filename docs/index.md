@@ -35,7 +35,7 @@ For detailed hardware and network information, see the [Architecture Documentati
 | CPU Cores | 8 cores / 16 threads |
 | Memory | 32 GB |
 | Primary Storage | 512 GB WD PC SN730 NVMe SSD |
-| Planned Backup Storage | 2 TB internal 2.5-inch HDD |
+| Backup Storage | Google Drive (encrypted, off-site) |
 
 ## Infrastructure Overview
 
@@ -74,6 +74,7 @@ Additional monitoring and security services will be introduced in a later phase.
 ### Architectural Decisions
 
 - [ADR 0001: Hypervisor and Repository Architecture](decisions/0001-hypervisor-and-layout.md) — Reasons behind the selected infrastructure and repository design.
+- [ADR 0002: Backup Strategy](decisions/0002-backup-strategy.md) — Encrypted off-site backups to Google Drive.
 
 ## Technology Stack
 
@@ -93,6 +94,7 @@ Additional monitoring and security services will be introduced in a later phase.
 | Documentation | MkDocs |
 | Version Control | Git and GitHub |
 | Secret Detection | Gitleaks |
+| Backups | restic and rclone to Google Drive |
 
 ## Project Roadmap
 
@@ -109,6 +111,7 @@ The infrastructure is being implemented in phases to ensure that documentation, 
 | 6 | Password management infrastructure | Pending |
 | 7 | Backup and recovery implementation | Pending |
 | 8 | Monitoring and security improvements | Pending |
+| 9 | Publish repository and wiki | Pending |
 
 Each phase has its own completion criteria, documentation requirements, and Git commit.
 

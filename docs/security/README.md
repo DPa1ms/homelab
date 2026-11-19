@@ -114,6 +114,7 @@ This includes:
 - Encryption keys.
 - Application secrets.
 - Recovery codes.
+- Backup encryption passwords and cloud storage tokens.
 
 ### Repository Protection
 
@@ -211,9 +212,13 @@ Backups should not be considered secure merely because they exist.
 
 Access controls and protection against accidental deletion or ransomware must be considered.
 
-The planned internal 2 TB HDD will provide dedicated local backup storage.
+Backups are stored off-site in Google Drive and protected by these controls:
 
-An additional external backup destination will be evaluated.
+- restic encrypts all backup data on the host before upload.
+- The restic repository password is stored in Bitwarden cloud and on paper, never only in Vaultwarden.
+- rclone uses the `drive.file` scope, so it can only access files it created.
+- `rclone.conf` is readable only by root and is never committed to Git.
+- The Google account uses multi-factor authentication.
 
 ## 10. Security Auditing and Monitoring
 
@@ -272,6 +277,7 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Cloudflare API token created with restricted permissions.
 - [ ] SSH key authentication configured on all guests.
 - [ ] Multi-factor authentication reviewed for all relevant services.
+- [ ] Google account multi-factor authentication verified.
 
 ### Infrastructure Security
 
@@ -284,10 +290,11 @@ The following checklist tracks the implementation of the security baseline.
 
 ### Backup Security
 
-- [ ] Dedicated backup storage configured.
+- [ ] Google Drive backup destination configured.
 - [ ] Backup schedules implemented.
 - [ ] Backup restoration tested.
-- [ ] External or off-site backup evaluated.
+- [ ] Restic repository password stored outside the homelab.
+- [ ] Backup failure alerts configured.
 
 ### Monitoring
 

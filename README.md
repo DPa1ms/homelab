@@ -52,15 +52,16 @@ homelab/
 - **Documentation:** MkDocs
 - **Version Control:** Git and GitHub
 - **Secret Detection:** Gitleaks
+- **Backups:** restic and rclone to Google Drive
 
 ## Security Practices
 
 - Secrets and credentials are excluded from Git
 - Gitleaks scans staged changes before commits
 - YAML validation and formatting checks run through pre-commit
-- Remote administration uses Tailscale
+- Remote administration will use Tailscale
 - Infrastructure configuration is managed through version control
-- Backup and recovery procedures are documented
+- Backups will be encrypted before leaving the host
 
 ## Documentation
 
@@ -78,7 +79,7 @@ The project wiki is maintained using MkDocs.
 
 ## Project Status
 
-Currently in **Phase 0 — Preparation and Repository Foundation**.
+Currently in **Phase 1 — Wiki and Docs Pipeline**.
 
 The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
 

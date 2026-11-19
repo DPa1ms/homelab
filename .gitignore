@@ -24,6 +24,11 @@ backups/
 *.dump
 *.sql.gz
 
+# Backup credentials
+rclone.conf
+.restic-password
+*.restic-password
+
 # Ansible files
 ansible/inventory/hosts.yml
 ansible/inventory/**/vault.yml
