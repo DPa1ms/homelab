@@ -26,7 +26,7 @@ backups/
 
 # Ansible files
 ansible/inventory/hosts.yml
-ansible/**/vault.yml
+ansible/inventory/**/vault.yml
 *.retry
 
 # Python
