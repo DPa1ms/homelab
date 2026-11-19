@@ -7,6 +7,9 @@ repo_name: DPa1ms/homelab
 repo_url: https://github.com/DPa1ms/homelab
 edit_uri: edit/main/docs/
 
+exclude_docs: |
+  _template.md
+
 theme:
   name: material
   language: en
@@ -43,7 +46,11 @@ markdown_extensions:
   - md_in_html
   - tables
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
@@ -58,6 +65,11 @@ nav:
   - Infrastructure:
       - Architecture: architecture.md
       - Proxmox Host: proxmox/host-setup.md
+
+  - Hosts:
+      - DNS: hosts/dns.md
+      - Applications: hosts/apps.md
+      - Vault: hosts/vault.md
 
   - Security:
       - Security Standards: security/README.md

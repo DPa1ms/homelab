@@ -109,6 +109,34 @@ A standardized Debian golden image used to create future virtual machines consis
 
 ## 5. Network Architecture
 
+```mermaid
+flowchart LR
+	internet((Internet))
+	cf["Cloudflare<br/>DNS + DNS-01 certificates"]
+	gd[("Google Drive<br/>encrypted backups")]
+	ts["Tailscale tailnet"]
+	router["Router<br/>gateway + DHCP"]
+	clients["LAN clients"]
+	remote["Phone / laptop<br/>away from home"]
+
+	subgraph pve["pveLab (Proxmox VE)"]
+		dns["dns (LXC)<br/>AdGuard Home"]
+        	apps["apps (VM)<br/>Nginx Proxy Manager + Actual Budget"]
+        	vault["vault (VM)<br/>Vaultwarden"]
+	end
+
+	internet --- router
+	router --- clients
+	router --- pve
+	clients -- "DNS queries" --> dns
+	clients -- "HTTPS to *.lab domain" --> apps
+	remote --> ts --> vault
+	apps -. "DNS-01 challenge" .-> cf
+	pve -. "restic over rclone" .-> gd
+```
+
+*Guests will be built in phases 4-6*
+
 The homelab uses static IP assignments for infrastructure guests.
 
 The actual addressing plan is maintained in a private record and is not committed to the public repository.

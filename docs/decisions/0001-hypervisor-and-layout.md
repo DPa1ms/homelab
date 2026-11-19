@@ -1,6 +1,6 @@
 # ADR 0001: Hypervisor and Repository Architecture
 
-**Date** 11/18/26
+**Date:** 11/18/26
 **Status:** Accepted
 **Decision:** Proxmox VE with a hybrid repository structure
 
