@@ -79,7 +79,7 @@ The project wiki is maintained using MkDocs.
 
 ## Project Status
 
-Phase 1 — Wiki and Docs Pipeline is complete. Currently in **Phase 2 — Proxmox Host Install and Hardening**.
+Phases 0–2 are complete. Currently in **Phase 3 — Debian Template and Ansible Baseline**.
 
 The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
 

@@ -42,7 +42,7 @@ Proxmox VE is installed directly on the physical host using the official Proxmox
 - [ ] Installation ISO checksum verification documented.
 - [ ] Network configuration documented.
 - [ ] Time synchronization verified.
-- [ ] Repository configuration reviewed.
+- [x] Repository configuration reviewed (no-subscription repository enabled, enterprise repository disabled).
 
 ## 3. Hardware Configuration
 
@@ -196,21 +196,61 @@ Maintenance procedures will include:
 
 Updates should be performed carefully to avoid interrupting running services.
 
-## 7. Security
+## 7. Security and Hardening
 
-The hypervisor is the foundation of the homelab, so its security is particularly important.
+The hypervisor is the foundation of the homelab, so it is hardened before any guests are built. The Lynis hardening index rose from 60 to 63; see [Lynis Audit: pveLab](../security/lynis-pvelab-before-after.md) for every finding and how it was handled.
 
-Planned security practices include:
+### Administrative Accounts
 
-- Strong administrative credentials.
-- Restricted access to the management interface.
-- SSH access using keys where practical.
-- Minimal exposure of management services.
-- Regular security updates.
-- Secure remote administration through Tailscale.
-- Documented backup and recovery procedures.
+| Account | Type | Purpose | Authentication |
+|---|---|---|---|
+| `admin@pve` | Proxmox realm | Daily web UI administration (Administrator role) | Password + TOTP |
+| `root@pam` | Linux root | Emergency and console access only | Password + TOTP (web UI); SSH limited to cluster node keys |
+| `admin` | Linux user with sudo | Daily SSH administration | SSH key; sudo password |
 
-Additional host hardening will be documented as it is implemented.
+TOTP recovery keys are stored in the password manager.
+
+The workstation's SSH key is installed only for the Linux `admin` account and has been removed from root's authorized keys. Root SSH is used only by cluster nodes, and all interactive administration goes through `admin` and `sudo`.
+
+### SSH
+
+Configured in `/etc/ssh/sshd_config.d/10-hardening.conf`:
+
+```text
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+```
+
+Root login is limited to keys rather than disabled, because Proxmox cluster nodes use root SSH to communicate.
+
+### Firewall
+
+The datacenter firewall is enabled with a default `DROP` input policy.
+
+| Rule | Protocol / Port | Source | Purpose |
+|---|---|---|---|
+| ACCEPT | TCP 8006 | Admin IP set | Proxmox web UI |
+| ACCEPT | TCP 22 (SSH) | Admin IP set | Administrative SSH |
+| Built-in | TCP 8006, 22 | `management` IP set | Replaces Proxmox's default local-network allowance |
+| ACCEPT | Cluster traffic | Cluster IP set | Communication with cluster peers |
+| ACCEPT | ICMP (ping) | LAN IP set | Reachability checks |
+
+Proxmox automatically allows the web UI and SSH from the detected local network unless an IP set named `management` is defined. The `management` IP set contains only the admin addresses, which replaces that default. A port scan from a non-admin LAN device confirmed ports 22 and 8006 are filtered:
+
+```bash
+nmap -Pn -p 22,8006 <pveLab-ip>
+```
+
+The workstation's IP address is reserved in the router's DHCP settings so that management access is not lost if it changes.
+
+### Updates
+
+Updates are applied manually during a maintenance window rather than automatically, to avoid unplanned reboots of every guest.
+
+### Planned Improvements
+
+The low-risk Lynis suggestions listed under [Planned Quick Wins](../security/lynis-pvelab-before-after.md#planned-quick-wins) will be applied in Phase 9, followed by a third Lynis scan to measure the result.
 
 ## 8. Backup Strategy
 

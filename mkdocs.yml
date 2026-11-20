@@ -73,6 +73,7 @@ nav:
 
   - Security:
       - Security Standards: security/README.md
+      - Lynis Audit (pveLab): security/lynis-pvelab-before-after.md
 
   - Operations:
       - Runbooks: runbooks/README.md

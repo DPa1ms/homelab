@@ -236,7 +236,7 @@ Security monitoring will be introduced as the infrastructure grows.
 
 ### Lynis
 
-Lynis will be used to assess Linux system security.
+Lynis is used to assess Linux system security. The Proxmox host baseline is recorded in [Lynis Audit: pveLab](lynis-pvelab-before-after.md) (hardening index 60 → 63).
 
 Audit results will be documented to establish a baseline and track improvements over time.
 
@@ -281,7 +281,7 @@ The following checklist tracks the implementation of the security baseline.
 
 ### Infrastructure Security
 
-- [ ] Proxmox host hardening reviewed.
+- [x] Proxmox host hardening reviewed.
 - [ ] Debian guest hardening implemented.
 - [ ] Ansible security roles implemented.
 - [ ] Fail2ban configured.
@@ -298,7 +298,7 @@ The following checklist tracks the implementation of the security baseline.
 
 ### Monitoring
 
-- [ ] Lynis baseline audit completed.
+- [x] Lynis baseline audit completed.
 - [ ] Security monitoring implemented.
 - [ ] Periodic security review scheduled.
 
