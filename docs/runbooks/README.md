@@ -289,9 +289,9 @@ A DNS outage may affect access to multiple services, so DNS should be treated as
 
 ## 8. Reverse Proxy and Certificate Maintenance
 
-Nginx Proxy Manager will manage reverse proxy configurations and certificates.
+Nginx Proxy Manager on `apps` manages reverse proxy configurations and the `*.lab` wildcard certificate.
 
-Certificate management will use DNS-01 validation through Cloudflare where appropriate.
+Certificates are issued and renewed by Let's Encrypt using DNS-01 validation through Cloudflare. The full procedure, including how to replace the Cloudflare API token, is in [Certificate Renewal](certificate-renewal.md).
 
 ### Certificate Troubleshooting
 
@@ -307,7 +307,6 @@ When certificate issuance or renewal fails:
 
 Never place Cloudflare API tokens in documentation or version control.
 
-Detailed certificate renewal procedures will be added after Nginx Proxy Manager is deployed.
 
 ## 9. Security Incident Response
 
@@ -349,7 +348,7 @@ The following procedures will be expanded into dedicated documents as the infras
 | Application updates | Docker application maintenance | Initial documentation |
 | Backup and recovery | Guest and application restoration | Pending implementation |
 | DNS troubleshooting | [DNS Is Down](dns-down.md) | Documented, not yet tested |
-| Certificate renewal | Cloudflare DNS-01 and NPM | Pending implementation |
+| Certificate renewal | [Certificate Renewal](certificate-renewal.md) | Documented, not yet tested |
 | Security incident response | Incident containment and recovery | Initial documentation |
 
 ## 12. Related Documentation

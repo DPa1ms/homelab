@@ -1,0 +1,26 @@
+---
+# Nginx Proxy Manager: the only container that publishes ports.
+# Published ports bypass UFW, so only 80 and 443 are exposed; the admin
+# UI on 81 is bound to localhost and reached through an SSH tunnel.
+name: npm
+
+services:
+  npm:
+    image: jc21/nginx-proxy-manager:2.15.1
+    container_name: npm
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:81:81"
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+    networks:
+      - proxy
+
+networks:
+  # Shared network that application stacks join, so NPM can reach them
+  # by container name without them publishing ports.
+  proxy:
+    name: proxy

@@ -172,7 +172,7 @@ Common hardening tasks should be implemented through reusable roles rather than 
 
 ## 8. Docker Security
 
-Docker services must be deployed with security and isolation in mind.
+Docker services must be deployed with security and isolation in mind. How the homelab keeps Docker's published ports from bypassing the firewall is documented in [Docker and the Firewall](docker-firewall.md).
 
 ### Requirements
 
@@ -286,7 +286,7 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Ansible security roles implemented.
 - [x] Fail2ban configured.
 - [ ] Firewall rules reviewed.
-- [ ] Docker security baseline implemented.
+- [x] Docker security baseline implemented.
 
 ### Backup Security
 

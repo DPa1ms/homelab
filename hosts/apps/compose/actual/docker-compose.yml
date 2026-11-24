@@ -1,0 +1,18 @@
+---
+# Actual Budget. Publishes no ports: NPM reaches it as actual:5006 on
+# the shared proxy network and serves it over HTTPS.
+name: actual
+
+services:
+  actual:
+    image: actualbudget/actual-server:26.11.0
+    container_name: actual
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

@@ -79,7 +79,7 @@ The Proxmox container firewall only applies when the **Firewall** option is enab
 |---|---|---|
 | Passwordless `sudo` for the administrative user | Cloud-init grants it on VMs, the bootstrap step grants it on LXC containers, and Ansible needs it to run unattended | Key-only SSH, `AllowUsers`, and UFW limit who can reach the account |
 | `docker` group membership is equivalent to root | Needed to manage containers without `sudo` | Only the administrative user is in the group |
-| Docker-published ports bypass UFW | Docker writes its own iptables rules ahead of UFW | Containers bind to `127.0.0.1` except Nginx Proxy Manager's 80 and 443 (Phase 5) |
+| Docker-published ports bypass UFW | Docker writes its own iptables rules ahead of UFW | Only Nginx Proxy Manager's 80 and 443 are published; applications use a shared Docker network; the Proxmox firewall filters outside the VM. See [Docker and the Firewall](docker-firewall.md). |
 
 ## Verification
 

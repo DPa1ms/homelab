@@ -76,10 +76,12 @@ nav:
       - Security Standards: security/README.md
       - Lynis Audit (pveLab): security/lynis-pvelab-before-after.md
       - Baseline Hardening: security/baseline-hardening.md
+      - Docker and the Firewall: security/docker-firewall.md
 
   - Operations:
       - Runbooks: runbooks/README.md
       - DNS Is Down: runbooks/dns-down.md
+      - Certificate Renewal: runbooks/certificate-renewal.md
 
   - Decisions:
       - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md

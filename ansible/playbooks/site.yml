@@ -16,3 +16,14 @@
   become: true
   roles:
     - adguard_home
+
+- name: Deploy application stacks on the apps server
+  hosts: apps
+  become: true
+  roles:
+    - role: compose_stack
+      vars:
+        # Order matters: npm creates the shared "proxy" network
+        compose_stack_names:
+          - npm
+          - actual

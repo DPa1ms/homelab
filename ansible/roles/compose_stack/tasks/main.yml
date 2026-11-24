@@ -1,0 +1,25 @@
+---
+- name: Create the stack directories
+  ansible.builtin.file:
+    path: "{{ compose_stack_root }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop: "{{ compose_stack_names }}"
+
+- name: Copy the compose files
+  ansible.builtin.copy:
+    src: "{{ compose_stack_src_dir }}/{{ item }}/docker-compose.yml"
+    dest: "{{ compose_stack_root }}/{{ item }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ compose_stack_names }}"
+
+- name: Start the stacks
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_stack_root }}/{{ item }}"
+    state: present
+    pull: missing
+  loop: "{{ compose_stack_names }}"

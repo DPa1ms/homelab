@@ -1,0 +1,11 @@
+---
+# Where stacks live on the server. Each stack gets its own directory,
+# and its bind-mounted data sits beside its compose file.
+compose_stack_root: /opt/stacks
+
+# Stacks to deploy, in order. Set this in the playbook.
+compose_stack_names: []
+
+# Compose files are read from hosts/<inventory_hostname>/compose/<stack>/
+# in this repository.
+compose_stack_src_dir: "{{ playbook_dir }}/../../hosts/{{ inventory_hostname }}/compose"
