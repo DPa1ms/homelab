@@ -75,7 +75,7 @@ nav:
   - Security:
       - Security Standards: security/README.md
       - Lynis Audit (pveLab): security/lynis-pvelab-before-after.md
-      - Baseline Hardening: security/baseline-hardenig.md
+      - Baseline Hardening: security/baseline-hardening.md
 
   - Operations:
       - Runbooks: runbooks/README.md

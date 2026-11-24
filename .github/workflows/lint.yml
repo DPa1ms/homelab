@@ -68,4 +68,7 @@ jobs:
           pip install ansible ansible-lint
 
       - name: Run ansible-lint
-        run: ansible-lint ansible/
+        working-directory: ansible
+        env:
+          ANSIBLE_INVENTORY: inventory/hosts.yml.example
+        run: ansible-lint
