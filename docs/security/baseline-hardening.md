@@ -39,7 +39,7 @@ The management addresses are set in the gitignored inventory, not in the reposit
 | Control | Implementation | Why |
 |---|---|---|
 | Automatic updates | `unattended-upgrades` with Debian's default origins (stable point releases and security updates); no automatic reboot | Guests receive security fixes without waiting for manual patching |
-| Time synchronization | `chrony` | Accurate time is required for logs, TOTP, and TLS certificates |
+| Time synchronization | `chrony` on VMs; LXC containers use the host's clock | Accurate time is required for logs, TOTP, and TLS certificates |
 | Consistent timezone | Set by `common_timezone` | Log timestamps line up across hosts |
 
 Guests update automatically, unlike pveLab, because a guest can be restored or rebuilt quickly while the hypervisor cannot.
@@ -60,13 +60,24 @@ Guests update automatically, unlike pveLab, because a guest can be restored or r
 
 ## VMs and LXC Containers
 
-The `common` role detects whether it is running on a full VM or an LXC container. On LXC containers it skips UFW and the QEMU guest agent: UFW generally does not work inside unprivileged containers, and containers have no QEMU agent. The Proxmox container firewall protects LXC guests instead.
+The `common` role detects whether it is running on a full VM or an LXC container, and adjusts:
+
+| Control | VMs | LXC containers | Reason |
+|---|---|---|---|
+| Firewall | UFW inside the guest | Proxmox container firewall | UFW generally does not work inside unprivileged containers |
+| Time synchronization | `chrony` | Host clock | Containers share the host kernel and are not allowed to set the clock |
+| QEMU guest agent | Installed | Not applicable | Containers are not QEMU virtual machines |
+| SSH, fail2ban, unattended upgrades, timezone | Applied | Applied | Same baseline |
+
+LXC containers have no cloud-init, so the administrative user is created from the host with `pct exec` before Ansible runs. The user gets the same SSH key and the same passwordless sudo as VM clones, through `/etc/sudoers.d/90-dpa1ms`.
+
+The Proxmox container firewall only applies when the **Firewall** option is enabled on the container's network device (`firewall=1` on `net0`), in addition to the container's own firewall options. Without it, the rules are defined but never enforced. This was found during Phase 4 testing: a port scan from a non-admin device showed SSH and the web UI open until `firewall=1` was set.
 
 ## Accepted Risks
 
 | Risk | Reason Accepted | Mitigation |
 |---|---|---|
-| Passwordless `sudo` for the administrative user | Cloud-init grants it, and Ansible needs it to run unattended | Key-only SSH, `AllowUsers`, and UFW limit who can reach the account |
+| Passwordless `sudo` for the administrative user | Cloud-init grants it on VMs, the bootstrap step grants it on LXC containers, and Ansible needs it to run unattended | Key-only SSH, `AllowUsers`, and UFW limit who can reach the account |
 | `docker` group membership is equivalent to root | Needed to manage containers without `sudo` | Only the administrative user is in the group |
 | Docker-published ports bypass UFW | Docker writes its own iptables rules ahead of UFW | Containers bind to `127.0.0.1` except Nginx Proxy Manager's 80 and 443 (Phase 5) |
 

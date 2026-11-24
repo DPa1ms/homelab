@@ -10,3 +10,9 @@
   become: true
   roles:
     - docker
+
+- name: Install AdGuard Home on the DNS server
+  hosts: dns
+  become: true
+  roles:
+    - adguard_home

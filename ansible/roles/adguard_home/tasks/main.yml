@@ -1,0 +1,27 @@
+---
+- name: Download the AdGuard Home release and verify its checksum
+  ansible.builtin.get_url:
+    url: "{{ adguard_home_release_url }}/{{ adguard_home_archive }}"
+    dest: "/var/cache/{{ adguard_home_version }}-{{ adguard_home_archive }}"
+    checksum: "sha256:{{ adguard_home_release_url }}/checksums.txt"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack AdGuard Home
+  ansible.builtin.unarchive:
+    src: "/var/cache/{{ adguard_home_version }}-{{ adguard_home_archive }}"
+    dest: "{{ adguard_home_install_dir | dirname }}"
+    remote_src: true
+    creates: "{{ adguard_home_install_dir }}/AdGuardHome"
+
+- name: Install AdGuard Home as a systemd service
+  ansible.builtin.command:
+    cmd: "{{ adguard_home_install_dir }}/AdGuardHome -s install"
+    creates: /etc/systemd/system/AdGuardHome.service
+
+- name: Enable AdGuard Home
+  ansible.builtin.systemd_service:
+    name: AdGuardHome
+    state: started
+    enabled: true

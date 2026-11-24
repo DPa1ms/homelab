@@ -1,0 +1,10 @@
+---
+# Pinned release. To upgrade, change the version and follow the upgrade
+# steps in docs/hosts/dns.md.
+adguard_home_version: v0.107.79
+adguard_home_arch: amd64
+adguard_home_install_dir: /opt/AdGuardHome
+
+adguard_home_release_url: >-
+  https://github.com/AdguardTeam/AdGuardHome/releases/download/{{ adguard_home_version }}
+adguard_home_archive: AdGuardHome_linux_{{ adguard_home_arch }}.tar.gz

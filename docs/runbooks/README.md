@@ -285,7 +285,7 @@ Useful test command:
 nslookup example.com
 ```
 
-A DNS outage may affect access to multiple services, so DNS should be treated as critical infrastructure.
+A DNS outage may affect access to multiple services, so DNS should be treated as critical infrastructure. The full procedure, including how to restore service quickly by moving DNS back to the router, is in [DNS Is Down](dns-down.md).
 
 ## 8. Reverse Proxy and Certificate Maintenance
 
@@ -348,7 +348,7 @@ The following procedures will be expanded into dedicated documents as the infras
 | Guest management | VM and LXC administration | Initial documentation |
 | Application updates | Docker application maintenance | Initial documentation |
 | Backup and recovery | Guest and application restoration | Pending implementation |
-| DNS troubleshooting | AdGuard Home maintenance | Pending implementation |
+| DNS troubleshooting | [DNS Is Down](dns-down.md) | Documented, not yet tested |
 | Certificate renewal | Cloudflare DNS-01 and NPM | Pending implementation |
 | Security incident response | Incident containment and recovery | Initial documentation |
 

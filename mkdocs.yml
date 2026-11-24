@@ -79,6 +79,7 @@ nav:
 
   - Operations:
       - Runbooks: runbooks/README.md
+      - DNS Is Down: runbooks/dns-down.md
 
   - Decisions:
       - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md

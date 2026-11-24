@@ -7,15 +7,16 @@ common_timezone: Etc/UTC
 common_mgmt_networks: []
 
 common_packages:
-  - chrony
   - curl
   - fail2ban
   - htop
   - python3-systemd
   - unattended-upgrades
 
-# Packages only for full VMs (not LXC containers)
+# Packages only for full VMs. LXC containers share the host's kernel clock
+# and firewall, so they skip chrony, the guest agent and UFW.
 common_vm_packages:
+  - chrony
   - qemu-guest-agent
   - ufw
 
