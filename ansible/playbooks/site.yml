@@ -1,8 +1,12 @@
 ---
-- name: Homelab infrastructure placeholder
+- name: Apply the security baseline to every guest
   hosts: all
-  gather_facts: false
-  tasks:
-    - name: Confirm playbook is a placeholder
-      ansible.builtin.debug:
-        msg: "Placeholder only; no host configuration is applied."
+  become: true
+  roles:
+    - common
+
+- name: Install Docker on container hosts
+  hosts: docker_hosts:test
+  become: true
+  roles:
+    - docker

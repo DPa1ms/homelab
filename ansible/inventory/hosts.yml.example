@@ -1,0 +1,27 @@
+---
+# Copy to hosts.yml (gitignored) and replace the 192.0.2.x documentation
+# addresses with real ones. Host names must not match group names.
+all:
+  vars:
+    # Addresses allowed to SSH to guests (UFW). Use your admin workstation.
+    common_mgmt_networks:
+      - 192.0.2.10/32
+  children:
+    lxc:
+      hosts:
+        dns:
+          ansible_host: 192.0.2.11
+    vms:
+      hosts:
+        apps:
+          ansible_host: 192.0.2.20
+        vault:
+          ansible_host: 192.0.2.21
+    docker_hosts:
+      hosts:
+        apps:
+        vault:
+    test:
+      hosts:
+        test-vm:
+          ansible_host: 192.0.2.50

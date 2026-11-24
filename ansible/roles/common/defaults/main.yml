@@ -1,0 +1,23 @@
+---
+common_admin_user: admin
+common_timezone: Etc/UTC
+
+# Networks allowed to reach SSH through UFW. Set the real value in the
+# inventory (hosts.yml), never here. UFW is not enabled while this is empty.
+common_mgmt_networks: []
+
+common_packages:
+  - chrony
+  - curl
+  - fail2ban
+  - htop
+  - python3-systemd
+  - unattended-upgrades
+
+# Packages only for full VMs (not LXC containers)
+common_vm_packages:
+  - qemu-guest-agent
+  - ufw
+
+common_fail2ban_bantime: 1h
+common_fail2ban_maxretry: 5

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers {{ common_admin_user }}
+MaxAuthTries 3
+X11Forwarding no
+AllowAgentForwarding no
+LogLevel VERBOSE

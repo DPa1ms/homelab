@@ -65,6 +65,7 @@ nav:
   - Infrastructure:
       - Architecture: architecture.md
       - Proxmox Host: proxmox/host-setup.md
+      - VM Template: proxmox/vm-template.md
 
   - Hosts:
       - DNS: hosts/dns.md
@@ -74,6 +75,7 @@ nav:
   - Security:
       - Security Standards: security/README.md
       - Lynis Audit (pveLab): security/lynis-pvelab-before-after.md
+      - Baseline Hardening: security/baseline-hardenig.md
 
   - Operations:
       - Runbooks: runbooks/README.md

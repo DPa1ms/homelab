@@ -204,13 +204,12 @@ The hypervisor is the foundation of the homelab, so it is hardened before any gu
 
 | Account | Type | Purpose | Authentication |
 |---|---|---|---|
-| `admin@pve` | Proxmox realm | Daily web UI administration (Administrator role) | Password + TOTP |
+| `dpa1ms@pam` | Linux account (PAM realm) with sudo | Daily web UI and SSH administration (Administrator role) | Password + TOTP (web UI); SSH key; sudo password |
 | `root@pam` | Linux root | Emergency and console access only | Password + TOTP (web UI); SSH limited to cluster node keys |
-| `admin` | Linux user with sudo | Daily SSH administration | SSH key; sudo password |
 
 TOTP recovery keys are stored in the password manager.
 
-The workstation's SSH key is installed only for the Linux `admin` account and has been removed from root's authorized keys. Root SSH is used only by cluster nodes, and all interactive administration goes through `admin` and `sudo`.
+One account, `dpa1ms`, is used for both the web UI and SSH. Because it is in the PAM realm, Proxmox authenticates it against the Linux account, so there is a single password plus TOTP. The workstation's SSH key is installed only for `dpa1ms` and has been removed from root's authorized keys. Root SSH is used only by cluster nodes, and all interactive administration goes through `dpa1ms` and `sudo`.
 
 ### SSH
 

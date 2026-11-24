@@ -79,7 +79,7 @@ The project wiki is maintained using MkDocs.
 
 ## Project Status
 
-Phases 0–2 are complete. Currently in **Phase 3 — Debian Template and Ansible Baseline**.
+Phases 0–3 are complete. Currently in **Phase 4 — DNS Infrastructure**.
 
 The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
 

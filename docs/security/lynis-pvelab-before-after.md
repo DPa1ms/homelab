@@ -20,8 +20,8 @@ The hardening index rose by 3 points. Several of the most important changes in t
 | Control | Change |
 |---|---|
 | Package repositories | Switched from the enterprise repository to the no-subscription repository; all packages updated |
-| Administrative accounts | Created a separate `admin@pve` Proxmox account with the Administrator role for the web UI, and a Linux `admin` account with sudo for SSH |
-| Two-factor authentication | TOTP enabled for `admin@pve` and `root@pam`; recovery keys stored in the password manager |
+| Administrative accounts | Created a named Linux account, `dpa1ms`, with sudo, and added it to Proxmox in the PAM realm with the Administrator role, for both web UI and SSH administration |
+| Two-factor authentication | TOTP enabled for `dpa1ms@pam` and `root@pam`; recovery keys stored in the password manager |
 | SSH | Key-only authentication: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`; workstation key removed from root, so root SSH is limited to cluster nodes |
 | Firewall | Datacenter firewall enabled with a default `DROP` input policy; web UI (8006) and SSH allowed only from the admin and `management` IP sets, confirmed with a port scan from a non-admin device; cluster traffic and LAN ping allowed |
 

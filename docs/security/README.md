@@ -53,7 +53,7 @@ Sensitive credentials must not be stored in Git.
 
 ## 4. SSH Security
 
-SSH will be the primary method of remote administration for Linux guests.
+SSH will be the primary method of remote administration for Linux guests. The SSH, firewall, and update baseline applied to every guest is documented in [Baseline Hardening](baseline-hardening.md).
 
 ### Requirements
 
@@ -282,9 +282,9 @@ The following checklist tracks the implementation of the security baseline.
 ### Infrastructure Security
 
 - [x] Proxmox host hardening reviewed.
-- [ ] Debian guest hardening implemented.
-- [ ] Ansible security roles implemented.
-- [ ] Fail2ban configured.
+- [x] Debian guest hardening implemented.
+- [x] Ansible security roles implemented.
+- [x] Fail2ban configured.
 - [ ] Firewall rules reviewed.
 - [ ] Docker security baseline implemented.
 
