@@ -40,7 +40,7 @@ The management addresses are set in the gitignored inventory, not in the reposit
 |---|---|---|
 | Automatic updates | `unattended-upgrades` with Debian's default origins (stable point releases and security updates); no automatic reboot | Guests receive security fixes without waiting for manual patching |
 | Time synchronization | `chrony` on VMs; LXC containers use the host's clock | Accurate time is required for logs, TOTP, and TLS certificates |
-| Consistent timezone | Set by `common_timezone` | Log timestamps line up across hosts |
+| Consistent timezone | Set by `common_timezone` to the same zone as `pveLab` | Log timestamps line up across hosts, and scheduled jobs such as backups run at local times |
 
 Guests update automatically, unlike pveLab, because a guest can be restored or rebuilt quickly while the hypervisor cannot.
 

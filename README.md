@@ -61,7 +61,7 @@ homelab/
 - YAML validation and formatting checks run through pre-commit
 - Remote administration will use Tailscale
 - Infrastructure configuration is managed through version control
-- Backups will be encrypted before leaving the host
+- Backups are encrypted before leaving the host, and restores are tested
 
 ## Documentation
 
@@ -76,10 +76,11 @@ The project wiki is maintained using MkDocs.
 | [Vault Host](docs/hosts/vault.md) | Vaultwarden and Tailscale |
 | [Security](docs/security/README.md) | Security practices and hardening |
 | [Runbooks](docs/runbooks/README.md) | Maintenance and recovery procedures |
+| [Restore From Backup](docs/runbooks/restore-from-backup.md) | Restoring from the encrypted off-site backups |
 
 ## Project Status
 
-Phases 0–5 are complete. Currently in **Phase 6 — Password Management Infrastructure**.
+Phases 0–7 are complete. Currently in **Phase 8 — Monitoring and Security Improvements**.
 
 The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
 

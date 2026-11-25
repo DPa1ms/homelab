@@ -70,6 +70,7 @@ Additional monitoring and security services will be introduced in a later phase.
 ### Operations
 
 - [Runbooks](runbooks/README.md) — Maintenance, troubleshooting, backup, and recovery procedures.
+- [Restore From Backup](runbooks/restore-from-backup.md) — Restoring data from the encrypted Google Drive backups, with drill results.
 
 ### Architectural Decisions
 
@@ -108,10 +109,11 @@ The infrastructure is being implemented in phases to ensure that documentation, 
 | 3 | Debian template and Ansible baseline | Complete |
 | 4 | DNS infrastructure | Complete |
 | 5 | Applications infrastructure | Complete |
-| 6 | Password management infrastructure | In Progress |
-| 7 | Backup and recovery implementation | Pending |
+| 6 | Password management infrastructure | Complete |
+| 7 | Backup and recovery implementation | Complete |
 | 8 | Monitoring and security improvements | Pending |
 | 9 | Final hardening and publishing | Pending |
+| 10 | Platform migrations (own Google OAuth client for backups, documentation site generator) | Pending |
 
 Each phase has its own completion criteria, documentation requirements, and Git commit.
 

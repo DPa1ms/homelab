@@ -1,0 +1,131 @@
+---
+- name: Refuse to run without the backup secrets
+  ansible.builtin.assert:
+    that:
+      - restic_backup_password | length > 0
+      - restic_backup_rclone_token | length > 0
+      - restic_backup_paths | length > 0
+    fail_msg: >-
+      restic_backup_password, restic_backup_rclone_token and
+      restic_backup_paths must all be set for this host.
+
+- name: Install restic and curl
+  ansible.builtin.apt:
+    name:
+      - restic
+      - curl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Download rclone and verify its checksum
+  ansible.builtin.get_url:
+    url: "{{ restic_backup_rclone_base }}/{{ restic_backup_rclone_deb }}"
+    dest: "/var/cache/{{ restic_backup_rclone_deb }}"
+    checksum: "sha256:{{ restic_backup_rclone_base }}/SHA256SUMS"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install rclone
+  ansible.builtin.apt:
+    deb: "/var/cache/{{ restic_backup_rclone_deb }}"
+
+- name: Create the restic configuration and cache directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /etc/restic
+    - /var/cache/restic
+
+- name: Install the restic repository password
+  ansible.builtin.copy:
+    content: "{{ restic_backup_password }}"
+    dest: /etc/restic/password
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# force: false because rclone refreshes the access token inside this file.
+# Overwriting it on every run would undo that and break idempotency.
+- name: Install the rclone configuration
+  ansible.builtin.template:
+    src: rclone.conf.j2
+    dest: /etc/restic/rclone.conf
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+  no_log: true
+
+- name: Install the restic environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: /etc/restic/env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install the restic wrapper
+  ansible.builtin.template:
+    src: hrestic.j2
+    dest: /usr/local/sbin/hrestic
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the backup script
+  ansible.builtin.template:
+    src: homelab-backup.sh.j2
+    dest: /usr/local/sbin/homelab-backup
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the backup service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homelab-backup.service
+    - homelab-backup.timer
+  notify: Reload systemd
+
+- name: Install the prune script, service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: homelab-prune.sh.j2, dest: /usr/local/sbin/homelab-prune, mode: "0750" }
+    - { src: homelab-prune.service.j2, dest: /etc/systemd/system/homelab-prune.service, mode: "0644" }
+    - { src: homelab-prune.timer.j2, dest: /etc/systemd/system/homelab-prune.timer, mode: "0644" }
+  when: restic_backup_prune
+  notify: Reload systemd
+
+- name: Apply systemd changes before enabling timers
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the daily backup timer
+  ansible.builtin.systemd_service:
+    name: homelab-backup.timer
+    state: started
+    enabled: true
+
+- name: Enable the weekly prune timer
+  ansible.builtin.systemd_service:
+    name: homelab-prune.timer
+    state: started
+    enabled: true
+  when: restic_backup_prune

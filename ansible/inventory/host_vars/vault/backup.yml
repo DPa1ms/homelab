@@ -1,0 +1,9 @@
+---
+restic_backup_paths:
+  - /opt/stacks/vaultwarden
+restic_backup_excludes:
+  - /opt/stacks/vaultwarden/data/icon_cache
+# Vaultwarden stops for a few seconds so its SQLite database is consistent
+restic_backup_stop_stacks:
+  - vaultwarden
+restic_backup_time: "02:40"

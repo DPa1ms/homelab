@@ -1,12 +1,13 @@
 ---
+# The Proxmox host is managed only by the backup play at the end.
 - name: Apply the security baseline to every guest
-  hosts: all
+  hosts: all:!proxmox
   become: true
   roles:
     - common
 
 - name: Install Docker on container hosts
-  hosts: docker_hosts:test
+  hosts: docker_hosts
   become: true
   roles:
     - docker
@@ -39,3 +40,11 @@
       vars:
         compose_stack_names:
           - vaultwarden
+
+# pveLab's sudo asks for a password: run with -K (--ask-become-pass)
+# whenever pveLab is included.
+- name: Configure encrypted backups to Google Drive
+  hosts: backup_hosts
+  become: true
+  roles:
+    - restic_backup

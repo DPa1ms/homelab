@@ -1,0 +1,20 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Weekly maintenance for the shared repository: remove data no snapshot
+# uses, then verify a random 5% of the stored data.
+set -euo pipefail
+set -a
+# shellcheck source=/dev/null
+. /etc/restic/env
+set +a
+
+on_exit() {
+  local status=$?
+  if [ "$status" -ne 0 ] && [ -n "${HC_URL:-}" ]; then
+    curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL}/fail" || true
+  fi
+}
+trap on_exit EXIT
+
+restic prune --retry-lock 30m
+restic check --retry-lock 30m --read-data-subset=5%

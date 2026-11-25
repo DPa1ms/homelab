@@ -12,13 +12,15 @@ Every secret has exactly one authoritative home, and none of them is stored in p
 | Ansible Vault password | `~/homelab-private/.vault-pass` on the admin workstation; copy in Bitwarden cloud | Ansible | Never in the repository or Vaultwarden |
 | Tailscale auth key | `ansible/inventory/host_vars/vault/secrets.yml`, encrypted | `tailscale` role | One-time, tagged, one-day expiry; revoked automatically after use |
 | Cloudflare API token | Nginx Proxy Manager data on `apps` | Certificate renewal | Limited to `Zone:DNS:Edit` on one zone; entered only in the web UI |
-| Vaultwarden master password | Bitwarden cloud | Vaultwarden | Moves into Vaultwarden itself only after Phase 7 backups are tested |
-| Restic repository password (Phase 7) | Bitwarden cloud and on paper; encrypted with Ansible Vault for automation | Backups | Must never live only in Vaultwarden |
+| Vaultwarden master password | Bitwarden cloud | Vaultwarden | Stays in Bitwarden cloud, because it is needed to restore Vaultwarden |
+| Restic repository password | Bitwarden cloud and on paper; `group_vars/backup_hosts/secrets.yml`, encrypted | `restic_backup` role | Must never live only in Vaultwarden; losing it makes every backup unreadable |
+| Google Drive token (rclone) | `group_vars/backup_hosts/secrets.yml`, encrypted; the workstation's own rclone config | `restic_backup` role | `drive.file` scope: sees only files rclone created |
+| healthchecks.io ping URLs | `host_vars/<host>/secrets.yml`, encrypted | Backup alerts | Anyone with a URL could report a false success |
 | Web UI logins (Proxmox, AdGuard Home, Nginx Proxy Manager, Actual Budget) | Bitwarden cloud | Administration | Two-factor authentication where supported |
 | TOTP recovery keys | Bitwarden cloud | Account recovery | — |
 | SSH private key | Admin workstation `~/.ssh/` | All hosts | Never copied to servers |
 
-Bitwarden cloud is the bootstrap store until Vaultwarden has working, tested backups. After Phase 7, day-to-day credentials move into Vaultwarden, but the secrets needed to *restore* Vaultwarden stay outside it.
+Bitwarden cloud was the bootstrap store until Vaultwarden had working, tested backups. Since Phase 7, day-to-day credentials can move into Vaultwarden, but the secrets needed to *restore* Vaultwarden stay outside it: the Ansible Vault password, the restic password, and the Vaultwarden master password.
 
 ## Ansible Vault
 
@@ -78,5 +80,7 @@ Application `.env` files are never committed. Each stack that needs one has a `.
 |---|---|---|
 | Cloudflare API token | Suspected leak, or yearly | [Certificate Renewal](../runbooks/certificate-renewal.md#4-replace-the-cloudflare-api-token) |
 | Tailscale auth key | Each rebuild | Generate a new one-time key and re-encrypt `secrets.yml` |
+| Google Drive token | Suspected leak | Revoke rclone's access in the Google account's security settings, re-authorise rclone, re-encrypt the token, delete `/etc/restic/rclone.conf` on each host, and rerun the playbook |
+| Restic repository password | Suspected leak | `sudo hrestic key add`, then `sudo hrestic key remove <old id>`; update Bitwarden, the paper copy, and the encrypted value |
 | Ansible Vault password | Suspected leak | Generate a new password, re-encrypt each value with `ansible-vault encrypt_string`, and update the Bitwarden copy |
 | Web UI passwords | Suspected leak | Change in the application and in Bitwarden |

@@ -140,7 +140,7 @@ Ansible renders the template on the server from inventory values, with mode `060
 
 Bootstrap credentials are stored in Bitwarden until Vaultwarden is deployed and verified.
 
-Secrets should be migrated only after Vaultwarden has working backups and a tested recovery procedure.
+Secrets should be migrated only after Vaultwarden has working backups and a tested recovery procedure. That gate passed on Nov 25, 2026.
 
 ## 7. Operating System Hardening
 
@@ -210,7 +210,8 @@ Backups are stored off-site in Google Drive and protected by these controls:
 - restic encrypts all backup data on the host before upload.
 - The restic repository password is stored in Bitwarden cloud and on paper, never only in Vaultwarden.
 - rclone uses the `drive.file` scope, so it can only access files it created.
-- `rclone.conf` is readable only by root and is never committed to Git.
+- `rclone.conf` and the restic password file are readable only by root and are never committed to Git. Ansible deploys them from Ansible Vault values.
+- Failed or missed backups trigger an email through healthchecks.io.
 - The Google account uses multi-factor authentication.
 
 ## 10. Security Auditing and Monitoring
@@ -283,11 +284,11 @@ The following checklist tracks the implementation of the security baseline.
 
 ### Backup Security
 
-- [ ] Google Drive backup destination configured.
-- [ ] Backup schedules implemented.
-- [ ] Backup restoration tested.
-- [ ] Restic repository password stored outside the homelab.
-- [ ] Backup failure alerts configured.
+- [x] Google Drive backup destination configured.
+- [x] Backup schedules implemented.
+- [x] Backup restoration tested.
+- [x] Restic repository password stored outside the homelab.
+- [x] Backup failure alerts configured.
 
 ### Monitoring
 

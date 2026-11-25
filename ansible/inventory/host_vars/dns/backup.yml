@@ -1,0 +1,4 @@
+---
+restic_backup_paths:
+  - /opt/AdGuardHome/AdGuardHome.yaml
+restic_backup_time: "02:00"

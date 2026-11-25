@@ -1,7 +1,7 @@
 # ADR 0002: Backup Strategy
 
 **Date:** 11/19/26
-**Status:** Accepted
+**Status:** Accepted, implemented Nov 25, 2026 (Phase 7)
 **Decision:** Encrypted off-site backups to Google Drive using restic and rclone
 
 ## Context
@@ -77,13 +77,13 @@ restic performs the backups and uses rclone to reach Google Drive.
 
 ### Configuration
 
-- rclone uses its built-in client ID and the `drive.file` scope, so it can only access files it created.
+- rclone uses the `drive.file` scope, so it can only access files it created. It currently uses rclone's shared client ID; see [Implementation Notes](#implementation-notes-phase-7).
 - A custom client ID must not be left in Google's "Testing" mode, because its token expires after 7 days and would silently stop unattended backups.
-- `--drive-use-trash=false` is passed to rclone so pruned data frees storage instead of filling the trash.
-- Retention: `restic forget --keep-daily 7 --keep-weekly 4 --prune`.
-- Integrity: `restic check --read-data-subset=5%` runs weekly.
-- Backups run from systemd timers deployed by an Ansible `backup` role.
-- Each backup job reports failures through ntfy or healthchecks.io.
+- `use_trash = false` is set in `rclone.conf` so pruned data frees storage instead of filling the trash.
+- Retention: each host runs `restic forget --host <self> --keep-daily 7 --keep-weekly 4` after its backup. `pveLab` runs `restic prune` once a week for the whole repository.
+- Integrity: `restic check --read-data-subset=5%` runs weekly on `pveLab`, after the prune.
+- Backups run from systemd timers deployed by the Ansible `restic_backup` role.
+- Each host reports to its own healthchecks.io check, which emails when a backup fails or does not run.
 
 ### Alternatives Considered
 
@@ -95,16 +95,69 @@ restic performs the backups and uses rclone to reach Google Drive.
 - `rclone.conf` and restic password files are readable only by root and are excluded from Git.
 - The Google account uses multi-factor authentication.
 
+## Implementation Notes (Phase 7)
+
+These choices were made while building the backups and differ from, or add to, the original plan.
+
+### One shared repository
+
+All four hosts (`dns`, `apps`, `vault`, `pveLab`) back up into a single restic repository, `rclone:gdrive:homelab-restic`. restic records the host name on each snapshot, so retention is applied per host, and identical data across hosts is stored once.
+
+**Trade-off:** every host holds the same repository password and Google token, so a compromised guest could read or delete every host's backups, not just its own. This is accepted for this homelab's risk level and listed under [Risks](#risks).
+
+### Stopping containers instead of `sqlite3 .backup`
+
+The plan was to copy each SQLite database with `sqlite3 .backup` while the application kept running. Instead, the backup script stops the host's Docker Compose stacks, runs the backup, and starts them again. A shell trap restarts the stacks even if the backup fails.
+
+- Simpler: one method for every application, no per-database commands.
+- Always consistent: nothing is writing while files are copied.
+- Cost: Nginx Proxy Manager and Actual Budget are unavailable for about a minute at 02:20, and Vaultwarden for a few seconds at 02:40.
+
+### Schedule
+
+| Host | Daily backup | Stacks stopped |
+|---|---|---|
+| `dns` | 02:00 | — |
+| `apps` | 02:20 | `npm`, `actual` |
+| `vault` | 02:40 | `vaultwarden` |
+| `pveLab` | 03:00 | — |
+| `pveLab` (prune and check) | Sunday 04:00 | — |
+
+Times are local. All guests use the same timezone as `pveLab` (`common_timezone` in the inventory), so schedules and logs line up. Each timer adds up to 5 minutes of random delay, and `restic --retry-lock 30m` waits if another host holds the repository lock.
+
+### rclone from upstream
+
+Debian 13 packages rclone 1.60.1, which is several years old and has open security issues in Debian's tracker. The role installs rclone's official `.deb` instead, pinned to a version and verified against the release's `SHA256SUMS` file before installation. restic comes from Debian.
+
+### Local cache
+
+restic keeps a local metadata cache in `/var/cache/restic`. Without it (systemd services have no `$HOME`), every run downloads the repository index again, which is slower and uses more Google Drive API requests.
+
+### Shared Google client ID (deferred)
+
+rclone warns that its shared Google Drive client ID is being retired during 2026. The first backups also hit the shared client's rate limit, although restic retried and succeeded. Moving to a client ID owned by this homelab is deferred to Phase 10:
+
+- With `drive.file`, a new client cannot see files created by the old one, so the move means creating a new repository.
+- The role already supports `restic_backup_rclone_client_id` and `restic_backup_rclone_client_secret`. Setting them is the only change needed.
+- Until then, failure alerts make sure a retired client is noticed within a day.
+
+### Tier 2 not yet enabled
+
+Weekly guest images are optional and are not enabled. The decision will be made after a week of Tier 1 usage numbers, weighing Google Drive space against faster recovery.
+
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
 | Google account compromise or lockout | Multi-factor authentication; recovery codes stored offline |
 | Backups silently stop working | Failure alerts; weekly integrity checks; periodic restore drills |
-| Compromised host deletes backups | Accepted for this homelab's risk level; Google Drive trash and version history offer limited recovery |
+| Compromised host deletes backups | Accepted for this homelab's risk level. Every host shares one repository password and token, so this applies to all hosts' backups |
+| rclone's shared Google client ID is retired | Failure alerts; move to an own client ID in Phase 10 |
 | Storage quota shared with Gmail and Photos | Monitor usage; move to the 100 GB plan if needed |
 | Slow restore over the internet | Keep the two most recent guest images on `local` |
 
 ## Validation
 
 This decision is complete when a restore drill from Google Drive succeeds and its date and time-to-restore are recorded. Restore drills are repeated every few months.
+
+**Result:** passed on Nov 25, 2026. Vaultwarden was restored and started from the backup in 1:35, the AdGuard Home configuration was restored identical in 0:51, and the `pveLab` configuration was restored on the workstation with only Bitwarden cloud and rclone in 1:53. Details are in [Restore From Backup](../runbooks/restore-from-backup.md#drill-results).

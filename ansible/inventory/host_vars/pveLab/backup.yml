@@ -1,0 +1,9 @@
+---
+restic_backup_paths:
+  - /etc/pve
+  - /etc/network/interfaces
+  - /etc/hosts
+  - /etc/ssh/sshd_config.d
+restic_backup_time: "03:00"
+# pveLab runs the weekly prune and check for the shared repository
+restic_backup_prune: true

@@ -1,0 +1,12 @@
+---
+restic_backup_paths:
+  - /opt/stacks/npm
+  - /opt/stacks/actual
+restic_backup_excludes:
+  - /opt/stacks/npm/data/logs
+# Both stacks stop for about a minute so their SQLite databases are copied
+# in a consistent state. Sites on budget.lab are briefly unavailable.
+restic_backup_stop_stacks:
+  - npm
+  - actual
+restic_backup_time: "02:20"

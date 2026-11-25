@@ -1,0 +1,3 @@
+---
+restic_backup_rclone_base: "https://downloads.rclone.org/v{{ restic_backup_rclone_version }}"
+restic_backup_rclone_deb: "rclone-v{{ restic_backup_rclone_version }}-linux-amd64.deb"

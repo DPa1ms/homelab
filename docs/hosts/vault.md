@@ -92,16 +92,16 @@ The `tailscale` role installs Tailscale from its official repository, joins the 
 
 To create an account, the playbook is run once with `-e vaultwarden_signups_allowed=true`, then again without it.
 
-The Vaultwarden account uses a strong master password and two-step login (TOTP). Only test entries are stored until the Phase 7 backup gate passes.
+The Vaultwarden account uses a strong master password and two-step login (TOTP). The Phase 7 backup gate passed on Nov 25, 2026, so real entries can now be stored.
 
 ## Backup
 
 | Tier | What | Schedule |
 |---|---|---|
-| Tier 1 | `/opt/stacks/vaultwarden/data`: the SQLite database (copied with `sqlite3 .backup`), `attachments/`, `sends/`, `config.json`, and `rsa_key*` | Daily |
-| Tier 2 | Full VM backup | Weekly (optional) |
+| Tier 1 | `/opt/stacks/vaultwarden`, except `data/icon_cache`: the SQLite database, `attachments/`, `sends/`, `config.json`, `rsa_key*`, and the compose files | Daily at 02:40 |
+| Tier 2 | Full VM backup | Not enabled (optional) |
 
-The restic repository password must not be stored only in Vaultwarden, or Vaultwarden could not be restored. See [ADR 0002](../decisions/0002-backup-strategy.md). Backups are implemented in Phase 7.
+Vaultwarden is stopped for a few seconds during the backup so its database is copied in a consistent state. The restic repository password must not be stored only in Vaultwarden, or Vaultwarden could not be restored. Backups are configured by the `restic_backup` role from `ansible/inventory/host_vars/vault/backup.yml`. See [ADR 0002](../decisions/0002-backup-strategy.md).
 
 ## Restore
 
@@ -110,10 +110,10 @@ To rebuild from scratch:
 1. Clone `tmpl-debian` and configure the VM as described under [Deployment](#deployment).
 2. Generate a new one-time tagged auth key and re-encrypt it into `host_vars/vault/secrets.yml`. Remove the old `vault` machine from the tailnet first, so the new one can take the same name.
 3. Run `ansible-playbook playbooks/site.yml --limit vault`.
-4. Stop the stack, restore `/opt/stacks/vaultwarden/data` from the latest backup, and start it again.
+4. Stop the stack, restore `/opt/stacks/vaultwarden/data` from the latest backup, and start it again. See [Restore From Backup](../runbooks/restore-from-backup.md).
 5. Sign in from a client and confirm entries are present.
 
-**Last tested:** Not yet tested. The restore drill is part of Phase 7.
+**Last tested:** Nov 25, 2026. The latest snapshot was restored and a throwaway Vaultwarden started from it, with `/alive` answering and no database errors, in 1:35.
 
 ## Verification
 
@@ -123,6 +123,7 @@ To rebuild from scratch:
 | Listening ports on the host | 8080 on `127.0.0.1` only; 443 on the Tailscale addresses only |
 | `tailscale serve status` | `https://vault.<tailnet>.ts.net` → `http://127.0.0.1:8080`, tailnet only |
 | Phone on mobile data with Tailscale | Web vault loads |
+| Bitwarden app (self-hosted server URL) | Logs in with TOTP |
 | `nmap -Pn -p 22,80,443,8080` from a non-admin LAN device | All filtered |
 | `curl http://<vault-ip>:8080` from the LAN | Times out |
 

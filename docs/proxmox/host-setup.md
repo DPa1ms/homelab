@@ -170,7 +170,7 @@ Used for:
 
 - ISO images.
 - Container templates.
-- The two most recent weekly guest backups.
+- The two most recent weekly guest backups, if Tier 2 is enabled.
 
 **local-lvm**
 
@@ -259,9 +259,12 @@ Off-site backups protect against failure of this drive or the whole host. They a
 
 The backup strategy includes:
 
-- Daily backups of application data and Proxmox host configuration (`/etc/pve`, `/etc/network/interfaces`).
-- Weekly Proxmox backups of `dns`, `apps`, and `vault`, kept on `local` and copied to Google Drive.
-- Documented and tested restoration procedures.
+- Daily backups of application data and Proxmox host configuration (`/etc/pve`, `/etc/network/interfaces`, `/etc/hosts`, `/etc/ssh/sshd_config.d`) at 03:00.
+- A weekly `restic prune` and `restic check --read-data-subset=5%` for the whole repository, run from `pveLab` on Sundays at 04:00.
+- Optional weekly Proxmox backups of `dns`, `apps`, and `vault` (Tier 2, not yet enabled).
+- Documented and tested restoration procedures; see [Restore From Backup](../runbooks/restore-from-backup.md).
+
+`pveLab` is in the Ansible inventory only for backups. It is in the `proxmox` group, which the guest baseline play excludes, and playbook runs that include it need `-K` because its `sudo` asks for a password.
 
 The `tmpl-debian` template is not backed up because it can be rebuilt.
 

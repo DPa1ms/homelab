@@ -1,0 +1,56 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Daily Tier 1 backup: stop stacks, back up, restart, apply retention.
+set -euo pipefail
+set -a
+# shellcheck source=/dev/null
+. /etc/restic/env
+set +a
+
+hc_ping() {
+  if [ -n "${HC_URL:-}" ]; then
+    curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL}${1}" || true
+  fi
+}
+
+STACKS=({% for s in restic_backup_stop_stacks %}"{{ s }}"{% if not loop.last %} {% endif %}{% endfor %})
+
+start_stacks() {
+  local s
+  for s in "${STACKS[@]}"; do
+    docker compose -f "/opt/stacks/${s}/docker-compose.yml" start || true
+  done
+}
+
+on_exit() {
+  local status=$?
+  start_stacks
+  if [ "$status" -eq 0 ]; then
+    hc_ping ""
+  else
+    hc_ping "/fail"
+  fi
+}
+trap on_exit EXIT
+
+hc_ping "/start"
+
+for s in "${STACKS[@]}"; do
+  docker compose -f "/opt/stacks/${s}/docker-compose.yml" stop
+done
+
+restic backup --retry-lock 30m --tag tier1 \
+{% for e in restic_backup_excludes %}
+  --exclude "{{ e }}" \
+{% endfor %}
+{% for p in restic_backup_paths %}
+  "{{ p }}"{% if not loop.last %} \{% endif %}
+
+{% endfor %}
+
+start_stacks
+STACKS=()
+
+restic forget --retry-lock 30m --host "$(hostname)" --tag tier1 \
+  --keep-daily {{ restic_backup_keep_daily }} \
+  --keep-weekly {{ restic_backup_keep_weekly }}

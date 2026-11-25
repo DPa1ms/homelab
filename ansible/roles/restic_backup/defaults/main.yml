@@ -1,0 +1,34 @@
+---
+# rclone from upstream: Debian 13 ships an old release with open security
+# issues. The download is verified against the release's SHA256SUMS.
+restic_backup_rclone_version: "1.76.0"
+
+restic_backup_repository: "rclone:gdrive:homelab-restic"
+
+# What to back up on this host (set in host_vars/<host>/backup.yml)
+restic_backup_paths: []
+restic_backup_excludes: []
+
+# Compose stacks stopped during the backup so their databases are consistent
+restic_backup_stop_stacks: []
+
+# Daily start time (HH:MM). Stagger hosts so they don't run at once.
+restic_backup_time: "02:00"
+
+restic_backup_keep_daily: 7
+restic_backup_keep_weekly: 4
+
+# Exactly one host prunes and checks the shared repository each week
+restic_backup_prune: false
+restic_backup_prune_schedule: "Sun *-*-* 04:00:00"
+
+# Optional healthchecks.io ping URL (encrypted in host_vars/<host>/secrets.yml)
+restic_backup_healthcheck_url: ""
+
+# Secrets, encrypted with ansible-vault in group_vars/backup_hosts/secrets.yml
+restic_backup_password: ""
+# Optional own Google OAuth client. Empty uses rclone's shared client,
+# which Google/rclone are retiring (planned move in a later phase).
+restic_backup_rclone_client_id: ""
+restic_backup_rclone_client_secret: ""
+restic_backup_rclone_token: ""

@@ -83,6 +83,7 @@ nav:
       - Runbooks: runbooks/README.md
       - DNS Is Down: runbooks/dns-down.md
       - Certificate Renewal: runbooks/certificate-renewal.md
+      - Restore From Backup: runbooks/restore-from-backup.md
 
   - Decisions:
       - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md

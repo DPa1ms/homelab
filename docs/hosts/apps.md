@@ -83,17 +83,17 @@ A single Let's Encrypt wildcard certificate covers `*.lab.<domain>`. It is issue
 
 ### Actual Budget
 
-Actual Budget requires HTTPS in the browser, which Nginx Proxy Manager provides. Only test data is used until the Phase 7 backup gate passes.
+Actual Budget requires HTTPS in the browser, which Nginx Proxy Manager provides. The Phase 7 backup gate passed on Nov 25, 2026, so real budget data can now be stored.
 
 ## Backup
 
 | Tier | What | Schedule |
 |---|---|---|
-| Tier 1 | `/opt/stacks/actual/data` (budget data) | Daily |
-| Tier 1 | `/opt/stacks/npm/data` and `/opt/stacks/npm/letsencrypt` (proxy hosts, access lists, certificates, Cloudflare credentials) | Daily |
-| Tier 2 | Full VM backup | Weekly (optional) |
+| Tier 1 | `/opt/stacks/actual` (budget data and compose files) | Daily at 02:20 |
+| Tier 1 | `/opt/stacks/npm`, except `data/logs` (proxy hosts, access lists, certificates, Cloudflare credentials) | Daily at 02:20 |
+| Tier 2 | Full VM backup | Not enabled (optional) |
 
-The Nginx Proxy Manager data includes the Cloudflare API token, so backups must stay encrypted. See [ADR 0002](../decisions/0002-backup-strategy.md). Backups are implemented in Phase 7.
+Both stacks are stopped during the backup so their SQLite databases are copied in a consistent state, which makes the sites unavailable for about a minute. The Nginx Proxy Manager data includes the Cloudflare API token, so backups must stay encrypted. Backups are configured by the `restic_backup` role from `ansible/inventory/host_vars/apps/backup.yml`. See [ADR 0002](../decisions/0002-backup-strategy.md).
 
 ## Restore
 
@@ -101,10 +101,10 @@ To rebuild from scratch:
 
 1. Clone `tmpl-debian` and configure the VM as described under [Deployment](#deployment).
 2. Run `ansible-playbook playbooks/site.yml --limit apps`.
-3. Stop both stacks, restore `/opt/stacks/npm/` and `/opt/stacks/actual/` data directories from the latest backup, and start the stacks again.
+3. Stop both stacks, restore `/opt/stacks/npm/` and `/opt/stacks/actual/` data directories from the latest backup, and start the stacks again. See [Restore From Backup](../runbooks/restore-from-backup.md).
 4. Verify that `https://budget.lab.<domain>` loads with a valid certificate.
 
-**Last tested:** Not yet tested. The restore drill is part of Phase 7.
+**Last tested:** Backups run daily; a full restore of `apps` has not been drilled yet. The Phase 7 drill covered `vault`, `dns`, and `pveLab`.
 
 ## Verification
 

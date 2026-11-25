@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Google Drive remote for restic. drive.file scope: the OAuth client can
+# only see files it created. use_trash = false so pruned data frees quota.
+[gdrive]
+type = drive
+{% if restic_backup_rclone_client_id | length > 0 %}
+client_id = {{ restic_backup_rclone_client_id }}
+client_secret = {{ restic_backup_rclone_client_secret }}
+{% endif %}
+scope = drive.file
+use_trash = false
+token = {{ restic_backup_rclone_token }}

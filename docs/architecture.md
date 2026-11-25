@@ -132,7 +132,7 @@ flowchart LR
 	clients -- "HTTPS to *.lab domain" --> apps
 	remote --> ts --> vault
 	apps -. "DNS-01 challenge" .-> cf
-	pve -. "restic over rclone" .-> gd
+	pve -. "restic over rclone<br/>(every guest and the host)" .-> gd
 ```
 
 *Guests will be built in phases 4-6*
@@ -237,6 +237,8 @@ Backups are encrypted with restic and stored in Google Drive through rclone. The
 | 1 — Application data | Vaultwarden data, Actual Budget data, Nginx Proxy Manager data and certificates, AdGuard Home configuration, Proxmox host configuration | Daily | 7 daily, 4 weekly | < 1 GB total |
 | 2 — Guest images (optional) | Proxmox backups of `dns`, `apps`, and `vault` | Weekly | 2 on `local`, 4 in Google Drive | ~16–28 GB total |
 
+Tier 1 runs on every guest and on `pveLab` from systemd timers deployed by the Ansible `restic_backup` role, into one shared restic repository. Tier 2 is not yet enabled.
+
 ### Recovery Objectives
 
 - **Recovery point objective:** 1 day for application data, 7 days for guest images.
@@ -244,7 +246,7 @@ Backups are encrypted with restic and stored in Google Drive through rclone. The
 
 These objectives reflect the low impact of data loss: passwords change infrequently and budget entries can be re-entered manually.
 
-Backup scheduling and restoration procedures will be documented and tested before real application data and credentials are introduced.
+The restore procedure is in [Restore From Backup](runbooks/restore-from-backup.md). The first restore drill passed on Nov 25, 2026, before real application data and credentials were introduced.
 
 ## 10. Future Expansion
 

@@ -205,36 +205,28 @@ Backup and recovery procedures are critical to the reliability of the homelab.
 
 Backups are encrypted with restic and stored in Google Drive through rclone. See [ADR 0002](../decisions/0002-backup-strategy.md) for the full design.
 
-Useful commands:
-
-List snapshots:
+Each host runs its backup from a systemd timer and has a wrapper, `hrestic`, that loads the repository settings. Useful commands on any host:
 
 ```bash
-restic -r rclone:gdrive:homelab-restic snapshots
+sudo hrestic snapshots                          # list snapshots for all hosts
+sudo hrestic stats --mode raw-data              # space used in Google Drive
+systemctl list-timers 'homelab-*'               # next scheduled runs
+journalctl -u homelab-backup -n 50 --no-pager   # last backup's output
+sudo systemctl start homelab-backup             # run a backup now
 ```
 
-Restore the latest snapshot to a temporary directory:
-
-```bash
-restic -r rclone:gdrive:homelab-restic restore latest --target /tmp/restore
-```
-
-Check repository integrity:
-
-```bash
-restic -r rclone:gdrive:homelab-restic check --read-data-subset=5%
-```
+Failed or missed backups are reported by email through healthchecks.io.
 
 ### 6.1 Backup Requirements
 
-The backup strategy should cover:
+The backup strategy covers:
 
-- Proxmox virtual machines.
-- LXC containers.
-- Application persistent data.
+- Application persistent data (Vaultwarden, Actual Budget, Nginx Proxy Manager).
 - Docker Compose configurations.
-- Important system configurations.
-- Relevant encryption and recovery material.
+- Important system configurations (AdGuard Home, Proxmox host).
+- Proxmox virtual machines and LXC containers (optional Tier 2, not yet enabled).
+
+Recovery material (the restic password) is kept outside the homelab.
 
 Secrets must be handled securely during backup operations.
 
@@ -263,7 +255,7 @@ General restoration procedure:
 6. Verify service functionality.
 7. Document the restoration.
 
-Detailed restoration instructions will be added after the backup infrastructure is implemented and tested.
+The detailed procedure, with the results of each restore drill, is in [Restore From Backup](restore-from-backup.md).
 
 ## 7. DNS Maintenance
 
@@ -346,7 +338,7 @@ The following procedures will be expanded into dedicated documents as the infras
 | Proxmox maintenance | Host updates and maintenance | Initial documentation |
 | Guest management | VM and LXC administration | Initial documentation |
 | Application updates | Docker application maintenance | Initial documentation |
-| Backup and recovery | Guest and application restoration | Pending implementation |
+| Backup and recovery | [Restore From Backup](restore-from-backup.md) | Documented, tested Nov 25, 2026 |
 | DNS troubleshooting | [DNS Is Down](dns-down.md) | Documented, not yet tested |
 | Certificate renewal | [Certificate Renewal](certificate-renewal.md) | Documented, not yet tested |
 | Security incident response | Incident containment and recovery | Initial documentation |

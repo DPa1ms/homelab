@@ -84,10 +84,10 @@ The router's DHCP hands out `dns` as the only DNS server. A public secondary ser
 
 | Tier | What | Schedule |
 |---|---|---|
-| Tier 1 | `/opt/AdGuardHome/AdGuardHome.yaml` (settings, rewrites, blocklist selection) | Daily |
-| Tier 2 | Full container backup | Weekly (optional) |
+| Tier 1 | `/opt/AdGuardHome/AdGuardHome.yaml` (settings, rewrites, blocklist selection) | Daily at 02:00 |
+| Tier 2 | Full container backup | Not enabled (optional) |
 
-The query log and statistics are not backed up. See [ADR 0002](../decisions/0002-backup-strategy.md). Backups are implemented in Phase 7.
+The query log and statistics are not backed up. Backups are configured by the `restic_backup` role from `ansible/inventory/host_vars/dns/backup.yml`. See [ADR 0002](../decisions/0002-backup-strategy.md).
 
 ## Restore
 
@@ -95,10 +95,10 @@ To rebuild from scratch:
 
 1. Recreate the container and administrative user as described under [Installation](#installation).
 2. Run `ansible-playbook playbooks/site.yml --limit dns`.
-3. Stop AdGuard Home, restore `AdGuardHome.yaml` from the latest backup to `/opt/AdGuardHome/`, and start it again.
+3. Stop AdGuard Home, restore `AdGuardHome.yaml` from the latest backup to `/opt/AdGuardHome/`, and start it again. See [Restore From Backup](../runbooks/restore-from-backup.md).
 4. Verify with the checks in [DNS Is Down](../runbooks/dns-down.md#verification).
 
-**Last tested:** Not yet tested. The restore drill is part of Phase 7.
+**Last tested:** Nov 25, 2026. `AdGuardHome.yaml` restored identical to the live file in 0:51.
 
 To restore service quickly during an outage, move the router's DNS back to its default; see [DNS Is Down](../runbooks/dns-down.md).
 
