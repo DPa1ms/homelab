@@ -3,6 +3,8 @@
 # addresses with real ones. Host names must not match group names.
 all:
   vars:
+    common_admin_user: dpa1ms
+    ansible_user: "{{ common_admin_user }}"
     # Addresses allowed to SSH to guests (UFW). Use your admin workstation.
     common_mgmt_networks:
       - 192.0.2.10/32
@@ -17,6 +19,8 @@ all:
           ansible_host: 192.0.2.20
         vault:
           ansible_host: 192.0.2.21
+          # Your tailnet's MagicDNS name (admin console, DNS page)
+          vaultwarden_domain: https://vault.example-tailnet.ts.net
     docker_hosts:
       hosts:
         apps:

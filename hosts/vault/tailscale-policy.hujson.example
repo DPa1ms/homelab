@@ -1,0 +1,25 @@
+// Tailscale access policy for the homelab.
+// Paste into the admin console (Access controls) after reviewing.
+// Uses autogroups only, so it contains no email addresses or device names.
+{
+  "tagOwners": {
+    // Only tailnet admins can apply tag:server to a device
+    "tag:server": ["autogroup:admin"],
+  },
+
+  "acls": [
+    // Your devices can reach servers on HTTPS only (Vaultwarden)
+    {
+      "action": "accept",
+      "src": ["autogroup:member"],
+      "dst": ["tag:server:443"],
+    },
+    // Your devices can reach each other
+    {
+      "action": "accept",
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:self:*"],
+    },
+    // Servers get no access to anything: no rule allows tag:server as a source
+  ],
+}

@@ -79,7 +79,7 @@ The project wiki is maintained using MkDocs.
 
 ## Project Status
 
-Phases 0–4 are complete. Currently in **Phase 5 — Applications Infrastructure**.
+Phases 0–5 are complete. Currently in **Phase 6 — Password Management Infrastructure**.
 
 The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
 

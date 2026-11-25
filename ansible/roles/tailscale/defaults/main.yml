@@ -1,0 +1,12 @@
+---
+tailscale_hostname: "{{ inventory_hostname }}"
+tailscale_tags:
+  - tag:server
+
+# One-time auth key, only needed the first time a host joins the tailnet.
+# Store it encrypted with ansible-vault in host_vars/<host>/secrets.yml.
+tailscale_auth_key: ""
+
+# Local service to publish on the tailnet over HTTPS with `tailscale serve`.
+# Leave empty to publish nothing.
+tailscale_serve_target: ""

@@ -27,3 +27,15 @@
         compose_stack_names:
           - npm
           - actual
+
+- name: Deploy Vaultwarden behind Tailscale on the vault server
+  hosts: vault
+  become: true
+  roles:
+    - role: tailscale
+      vars:
+        tailscale_serve_target: http://127.0.0.1:8080
+    - role: compose_stack
+      vars:
+        compose_stack_names:
+          - vaultwarden

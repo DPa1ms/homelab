@@ -115,6 +115,7 @@ To rebuild from scratch:
 | Listening ports on the host | 80 and 443 on all interfaces; 81 on `127.0.0.1` only; 5006 not published |
 | `https://budget.lab.<domain>` from a non-admin device | Loads |
 | `https://npm.lab.<domain>` from a non-admin device | `403 Forbidden` |
+| `nmap -Pn -p 22,80,81,443,5006` from a non-admin device | 80 and 443 open; 22, 81, and 5006 filtered |
 
 ## Known Issues
 

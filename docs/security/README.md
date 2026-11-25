@@ -103,7 +103,7 @@ The Cloudflare API token is restricted to the required DNS permissions for the r
 
 ## 6. Secrets Management
 
-Secrets must never be committed to the Git repository.
+Secrets must never be committed to the Git repository in plain text. Secrets that Ansible needs are committed only as Ansible Vault ciphertext. Where each secret lives, and how Ansible Vault is set up, is documented in [Secrets Management](secrets-management.md).
 
 This includes:
 
@@ -128,20 +128,13 @@ The repository uses the following protections:
 
 ### Environment Files
 
-Applications may use `.env` files for configuration.
-
-Only example templates should be committed.
-
-For example:
+Real `.env` files are never committed. A stack that needs one has a `.env.j2` template beside its compose file, for example:
 
 ```text
-hosts/apps/.env.example
-hosts/apps/.env
+hosts/vault/compose/vaultwarden/.env.j2
 ```
 
-The example file may be tracked by Git.
-
-The actual environment file must remain ignored.
+Ansible renders the template on the server from inventory values, with mode `0600`. Private values such as real IP addresses and the tailnet name come from the gitignored inventory.
 
 ### Credential Storage
 
@@ -275,7 +268,7 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Tailscale account created.
 - [x] Tailscale connectivity verified.
 - [x] Cloudflare API token created with restricted permissions.
-- [ ] SSH key authentication configured on all guests.
+- [x] SSH key authentication configured on all guests.
 - [ ] Multi-factor authentication reviewed for all relevant services.
 - [ ] Google account multi-factor authentication verified.
 
@@ -285,7 +278,7 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Debian guest hardening implemented.
 - [x] Ansible security roles implemented.
 - [x] Fail2ban configured.
-- [ ] Firewall rules reviewed.
+- [x] Firewall rules reviewed.
 - [x] Docker security baseline implemented.
 
 ### Backup Security

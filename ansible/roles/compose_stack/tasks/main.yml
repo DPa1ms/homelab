@@ -17,6 +17,18 @@
     mode: "0640"
   loop: "{{ compose_stack_names }}"
 
+# A stack can ship a .env.j2 template beside its compose file. Values come
+# from the inventory, so site-specific settings stay out of the repository.
+- name: Render stack environment files
+  ansible.builtin.template:
+    src: "{{ compose_stack_src_dir }}/{{ item }}/.env.j2"
+    dest: "{{ compose_stack_root }}/{{ item }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ compose_stack_names }}"
+  when: (compose_stack_src_dir ~ '/' ~ item ~ '/.env.j2') is file
+
 - name: Start the stacks
   community.docker.docker_compose_v2:
     project_src: "{{ compose_stack_root }}/{{ item }}"

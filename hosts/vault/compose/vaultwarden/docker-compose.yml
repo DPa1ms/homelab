@@ -1,0 +1,21 @@
+---
+# Vaultwarden. Listens on localhost only; `tailscale serve` publishes it
+# over HTTPS on the tailnet, so it is never reachable from the LAN.
+# DOMAIN and SIGNUPS_ALLOWED come from .env, rendered by Ansible.
+name: vaultwarden
+
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${DOMAIN}"
+      SIGNUPS_ALLOWED: "${SIGNUPS_ALLOWED}"
+      INVITATIONS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      # The admin page is disabled because ADMIN_TOKEN is not set.
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./data:/data
