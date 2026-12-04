@@ -1,0 +1,3 @@
+#!/bin/sh
+# Wazuh integration wrapper: runs custom-ntfy.py with Wazuh's own Python.
+exec /var/ossec/framework/python/bin/python3 /var/ossec/integrations/custom-ntfy.py "$@"

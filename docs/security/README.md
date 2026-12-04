@@ -223,7 +223,7 @@ Backups are stored off-site in Google Drive and protected by these controls:
 - CrowdSec for intrusion prevention on the reverse proxy host. See [Intrusion Prevention with CrowdSec](crowdsec.md).
 - Uptime Kuma, healthchecks.io, and ntfy for availability monitoring and alerts. See [Uptime Monitoring with Uptime Kuma](uptime-kuma.md).
 - Lynis for Linux security auditing.
-- Wazuh SIEM and a CIS benchmark assessment (Phase 8, Part 2).
+- Wazuh SIEM with agents on every host, file integrity monitoring, vulnerability detection, and a CIS Debian 13 benchmark assessment. See [Security Monitoring with Wazuh](wazuh.md).
 - System log review.
 - Docker image and vulnerability review.
 - Proxmox update monitoring.
@@ -296,7 +296,8 @@ The following checklist tracks the implementation of the security baseline.
 - [x] Lynis baseline audit completed.
 - [x] Service monitoring and phone alerts implemented (Uptime Kuma, ntfy).
 - [x] Intrusion prevention on the reverse proxy implemented (CrowdSec).
-- [ ] Security monitoring implemented (Wazuh).
+- [x] Security monitoring implemented (Wazuh).
+- [x] CIS benchmark baseline recorded (Wazuh SCA, `cis_debian13`).
 - [ ] Periodic security review scheduled.
 
 ## 13. Related Documentation
@@ -307,4 +308,5 @@ The following checklist tracks the implementation of the security baseline.
 - [Applications Host](../hosts/apps.md)
 - [Vault Host](../hosts/vault.md)
 - [Monitoring Host](../hosts/mon.md)
+- [SIEM Host](../hosts/siem.md)
 - [Runbooks](../runbooks/README.md)

@@ -118,8 +118,10 @@ The plan was to copy each SQLite database with `sqlite3 .backup` while the appli
 | Host | Daily backup | Stacks stopped |
 |---|---|---|
 | `dns` | 02:00 | — |
+| `siem` | 02:10 | — |
 | `apps` | 02:20 | `npm`, `actual` |
 | `vault` | 02:40 | `vaultwarden` |
+| `mon` | 02:50 | `uptime-kuma` |
 | `pveLab` | 03:00 | — |
 | `pveLab` (prune and check) | Sunday 04:00 | — |
 

@@ -79,9 +79,10 @@ The environment separates infrastructure services into dedicated guests.
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget | 4 | 8 GB | 32 GB |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale | 2 | 2 GB | 16 GB |
 | mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale | 1 | 512 MB | 4 GB |
+| siem | Debian VM | Wazuh indexer, manager, and dashboard | 4 | 8 GB | 80 GB |
 | tmpl-debian | VM Template | Golden Debian image | N/A | N/A | ~4 GB |
 
-A Wazuh SIEM VM is added later in Phase 8.
+About 19 GB of the host's 32 GB is allocated to guests.
 
 ### Guest Responsibilities
 
@@ -108,6 +109,10 @@ Provides self-hosted password management through Vaultwarden and remote connecti
 
 Runs Uptime Kuma, which monitors every host and service and sends alerts through ntfy. It is separate from everything it watches; see [ADR 0003](decisions/0003-monitoring-and-alerting.md).
 
+#### siem
+
+Runs Wazuh, which collects security events from every host (including `pveLab`), checks file integrity, finds vulnerable packages, and scores each host against the CIS Debian 13 benchmark. Alerts of level 10 and above go to ntfy; see [ADR 0005](decisions/0005-siem-with-wazuh.md).
+
 #### tmpl-debian
 
 A standardized Debian golden image used to create future virtual machines consistently.
@@ -129,6 +134,7 @@ flowchart LR
         	apps["apps (VM)<br/>Nginx Proxy Manager + Actual Budget"]
         	vault["vault (VM)<br/>Vaultwarden"]
 		mon["mon (LXC)<br/>Uptime Kuma"]
+		siem["siem (VM)<br/>Wazuh"]
 	end
 	ntfy["ntfy.sh<br/>phone alerts"]
 
@@ -145,7 +151,12 @@ flowchart LR
 	mon -. "checks" .-> vault
 	mon -. "tag:monitor" .-> ts
 	mon -. "alerts" .-> ntfy
+	mon -. "checks" .-> siem
+	dns & apps & vault & mon -. "Wazuh agent events" .-> siem
+	siem -. "level 10+ alerts" .-> ntfy
 ```
+
+The Proxmox host also runs a Wazuh agent that reports to `siem`; it is left out of the diagram to keep it readable.
 
 The homelab uses static IP assignments for infrastructure guests.
 
@@ -161,7 +172,7 @@ The actual addressing plan is maintained in a private record and is not committe
 | Cloudflare | Public DNS and DNS management |
 | Tailscale | Secure remote connectivity |
 | Google Drive | Encrypted off-site backups |
-| ntfy.sh | Phone alerts from Uptime Kuma, healthchecks.io, and CrowdSec |
+| ntfy.sh | Phone alerts from Uptime Kuma, healthchecks.io, CrowdSec, and Wazuh |
 | healthchecks.io | Alerts when a backup or the monitoring heartbeat goes silent |
 
 ### Addressing
@@ -175,6 +186,7 @@ The following components require reserved addresses:
 - Applications VM
 - Vault VM
 - Monitoring container
+- SIEM VM
 
 Addresses are grouped so that logs show where traffic came from: lab guests use a reserved range outside the DHCP pool, and the purple-team attacker device has its own reservation. This identifies traffic but does not isolate it; see [ADR 0004](decisions/0004-network-segmentation.md).
 
@@ -221,6 +233,7 @@ Shared automation includes:
 - Encrypted backups (restic)
 - Monitoring heartbeat
 - CrowdSec intrusion prevention
+- Wazuh server and agents (Wazuh's own roles, from a pinned git submodule)
 
 Reusable roles are maintained centrally to avoid duplicating configuration between hosts.
 
@@ -242,8 +255,10 @@ Current practices include:
 
 - Uptime Kuma service monitoring with phone alerts.
 - CrowdSec intrusion prevention on the reverse proxy host.
+- Wazuh SIEM with agents on every host, file integrity monitoring, and vulnerability detection.
+- CIS Debian 13 benchmark assessment of every host; the baseline is in [Security Monitoring with Wazuh](security/wazuh.md#cis-benchmark-baseline).
 
-A Wazuh SIEM, a CIS benchmark assessment, and a purple-team exercise complete Phase 8.
+A purple-team exercise completes Phase 8.
 
 ## 9. Backup and Recovery Architecture
 
@@ -255,7 +270,7 @@ Backups are encrypted with restic and stored in Google Drive through rclone. The
 
 | Tier | Contents | Schedule | Retention | Estimated Size |
 |---|---|---|---|---:|
-| 1 — Application data | Vaultwarden data, Actual Budget data, Nginx Proxy Manager data and certificates, AdGuard Home configuration, Proxmox host configuration | Daily | 7 daily, 4 weekly | < 1 GB total |
+| 1 — Application data | Vaultwarden data, Actual Budget data, Nginx Proxy Manager data and certificates, AdGuard Home configuration, Uptime Kuma data, Wazuh server configuration, Proxmox host configuration | Daily | 7 daily, 4 weekly | < 1 GB total |
 | 2 — Guest images (optional) | Proxmox backups of `dns`, `apps`, and `vault` | Weekly | 2 on `local`, 4 in Google Drive | ~16–28 GB total |
 
 Tier 1 runs on every guest and on `pveLab` from systemd timers deployed by the Ansible `restic_backup` role, into one shared restic repository. Tier 2 is not yet enabled.
@@ -273,7 +288,6 @@ The restore procedure is in [Restore From Backup](runbooks/restore-from-backup.m
 
 Potential future additions include:
 
-- Security monitoring and auditing (Wazuh, Phase 8).
 - Additional self-hosted applications.
 - Automated backup verification.
 - Optional local backup disk for faster restores.

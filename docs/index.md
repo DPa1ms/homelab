@@ -47,9 +47,10 @@ The infrastructure is divided into dedicated guests based on service responsibil
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale |
 | mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale |
+| siem | Debian VM | Wazuh SIEM (indexer, manager, dashboard) |
 | tmpl-debian | VM Template | Golden Debian image |
 
-`apps` also runs CrowdSec, which bans attacking addresses on its firewall. A Wazuh SIEM is added later in Phase 8.
+`apps` also runs CrowdSec, which bans attacking addresses on its firewall. Every host, including the Proxmox host, runs a Wazuh agent that reports to `siem`.
 
 ## Documentation Navigation
 
@@ -64,12 +65,14 @@ The infrastructure is divided into dedicated guests based on service responsibil
 - [Applications Host](hosts/apps.md) — Docker applications and reverse proxy.
 - [Vault Host](hosts/vault.md) — Vaultwarden and Tailscale.
 - [Monitoring Host](hosts/mon.md) — Uptime Kuma and alerting.
+- [SIEM Host](hosts/siem.md) — Wazuh server.
 
 ### Security
 
 - [Security Documentation](security/README.md) — Security practices, hardening, and auditing.
 - [Uptime Monitoring](security/uptime-kuma.md) — Layered checks and phone alerts.
 - [Intrusion Prevention](security/crowdsec.md) — CrowdSec on the reverse proxy.
+- [Security Monitoring](security/wazuh.md) — Wazuh, file integrity, and the CIS benchmark baseline.
 
 ### Operations
 
@@ -83,6 +86,7 @@ The infrastructure is divided into dedicated guests based on service responsibil
 - [ADR 0002: Backup Strategy](decisions/0002-backup-strategy.md) — Encrypted off-site backups to Google Drive.
 - [ADR 0003: Monitoring, Alerting, and Intrusion Prevention](decisions/0003-monitoring-and-alerting.md) — Uptime Kuma, layered checks, ntfy alerts, and CrowdSec.
 - [ADR 0004: Network Segmentation and Address Plan](decisions/0004-network-segmentation.md) — Why there are no VLANs, and how addresses identify traffic.
+- [ADR 0005: Security Monitoring with Wazuh](decisions/0005-siem-with-wazuh.md) — Wazuh deployed with Ansible, agents on every host, and the CIS benchmark.
 
 ## Technology Stack
 
@@ -106,6 +110,8 @@ The infrastructure is divided into dedicated guests based on service responsibil
 | Monitoring | Uptime Kuma, healthchecks.io |
 | Alerts | ntfy |
 | Intrusion Prevention | CrowdSec, Fail2ban |
+| Security Monitoring (SIEM) | Wazuh |
+| Hardening Benchmark | CIS Debian 13 (Wazuh SCA) |
 
 ## Project Roadmap
 
@@ -160,6 +166,7 @@ homelab/
 │   ├── dns/
 │   ├── apps/
 │   ├── mon/
+│   ├── siem/
 │   └── vault/
 └── ansible/
     ├── inventory/

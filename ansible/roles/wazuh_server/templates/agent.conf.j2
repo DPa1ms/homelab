@@ -1,0 +1,9 @@
+<!-- {{ ansible_managed }} -->
+<!-- Shared agent configuration, pushed to every agent by the manager. -->
+
+<!-- Docker events from the hosts that run containers -->
+<agent_config name="{{ groups['docker_hosts'] | join('|') }}">
+  <wodle name="docker-listener">
+    <disabled>no</disabled>
+  </wodle>
+</agent_config>

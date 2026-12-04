@@ -244,6 +244,22 @@ nmap -Pn -p 22,8006 <pveLab-ip>
 
 The workstation's IP address is reserved in the router's DHCP settings so that management access is not lost if it changes.
 
+#### IP Sets
+
+The datacenter firewall defines IP sets that the host and guest firewalls use as rule sources:
+
+| IP set | Members | Used by |
+|---|---|---|
+| `admin` | Admin workstation | SSH and web UIs on every host |
+| `management` | Admin workstation | Replaces Proxmox's default local-network access to `pveLab` |
+| `lan` | The LAN range | Ping, and the applications on `apps` |
+| `monitor` | `mon` | Uptime Kuma's Proxmox UI check |
+| `agents` | `dns`, `apps`, `vault`, `mon`, `pveLab` | Wazuh agent traffic to `siem` on 1514 and 1515 |
+
+### Security Monitoring
+
+`pveLab` runs a Wazuh agent that reports to `siem`. It collects the host's journal (logins, `sudo`, Proxmox services), watches `/etc/pve` and the usual system directories for changes in real time, and is scored against the CIS Debian 13 benchmark (44% baseline). Agent traffic is outbound only, so no inbound rule was added to the host. Runs of `siem.yml` that include it need `-K`. See [Security Monitoring with Wazuh](../security/wazuh.md).
+
 ### Updates
 
 Updates are applied manually during a maintenance window rather than automatically, to avoid unplanned reboots of every guest.
@@ -319,5 +335,7 @@ df -h
 - [DNS Host](../hosts/dns.md)
 - [Applications Host](../hosts/apps.md)
 - [Vault Host](../hosts/vault.md)
+- [Monitoring Host](../hosts/mon.md)
+- [SIEM Host](../hosts/siem.md)
 - [Security Documentation](../security/README.md)
 - [Runbooks](../runbooks/README.md)

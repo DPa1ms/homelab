@@ -269,6 +269,7 @@ Uptime Kuma alerts through ntfy. Which alerts fire together shows where to start
 | Everything, including `pveLab` | The Proxmox host or the network |
 | healthchecks.io reports `mon` silent | `mon` itself |
 | A CrowdSec ban | See [Unblock a Banned Address](crowdsec-unban.md) |
+| A Wazuh alert (level 10 or higher) | Open the event in the Wazuh dashboard (`wazuh.lab`) to see the host, rule, and full log line, then follow [Security Incident Response](#9-security-incident-response) if it is not explained by your own activity |
 
 ## 7. DNS Maintenance
 
@@ -364,4 +365,6 @@ The following procedures will be expanded into dedicated documents as the infras
 - [DNS Host](../hosts/dns.md)
 - [Applications Host](../hosts/apps.md)
 - [Vault Host](../hosts/vault.md)
+- [Monitoring Host](../hosts/mon.md)
+- [SIEM Host](../hosts/siem.md)
 - [Security Documentation](../security/README.md)

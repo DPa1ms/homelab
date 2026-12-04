@@ -1,0 +1,204 @@
+---
+- name: Refuse to run with missing secrets
+  ansible.builtin.assert:
+    that:
+      - wazuh_indexer_admin_password | length >= 8
+      - wazuh_api_password | length >= 8
+      - wazuh_api_wui_password | length >= 8
+      - wazuh_enrollment_password | length >= 8
+      - wazuh_ntfy_topic | length > 0
+    fail_msg: The Wazuh secrets in group_vars/all/wazuh_secrets.yml are missing.
+  no_log: true
+
+# Wazuh does not run in Docker here, so UFW inside the VM applies as well as
+# the Proxmox firewall.
+- name: Allow agents to send events and enrol (UFW)
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    port: "{{ item.1 }}"
+    src: "{{ hostvars[item.0]['ansible_host'] }}"
+    comment: "Wazuh agent {{ item.0 }}"
+  loop: "{{ groups['wazuh_agents'] | product(['1514', '1515']) | list }}"
+
+- name: Allow the dashboard from the admin workstation and Nginx Proxy Manager (UFW)
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    port: "443"
+    src: "{{ item }}"
+    comment: Wazuh dashboard
+  loop: "{{ wazuh_server_dashboard_sources + [hostvars['apps']['ansible_host'] ~ '/32'] }}"
+
+- name: Install the ntfy integration
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/var/ossec/integrations/{{ item }}"
+    owner: root
+    group: wazuh
+    mode: "0750"
+  loop:
+    - custom-ntfy
+    - custom-ntfy.py
+  notify: Restart wazuh-manager
+
+# Agent settings that apply only to some hosts, pushed out by the manager
+- name: Install the shared agent configuration
+  ansible.builtin.template:
+    src: agent.conf.j2
+    dest: /var/ossec/etc/shared/default/agent.conf
+    owner: wazuh
+    group: wazuh
+    mode: "0660"
+    validate: /var/ossec/bin/verify-agent-conf -f %s
+
+- name: Apply manager changes before using the API
+  ansible.builtin.meta: flush_handlers
+
+# The manager role leaves the API users on their default passwords. Change
+# them through the API on the first run; later runs only check them.
+- name: Check the API password of the "wazuh" user
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_api_url }}/security/user/authenticate"
+    method: POST
+    user: wazuh
+    password: "{{ wazuh_api_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200, 401]
+  register: wazuh_server_api_auth
+  until: wazuh_server_api_auth.status in [200, 401]
+  retries: 24
+  delay: 5
+  no_log: true
+
+- name: Log in with the default API password (first run only)
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_api_url }}/security/user/authenticate"
+    method: POST
+    user: wazuh
+    password: wazuh
+    force_basic_auth: true
+    validate_certs: false
+  register: wazuh_server_api_default
+  when: wazuh_server_api_auth.status == 401
+  no_log: true
+
+- name: Keep the API token
+  ansible.builtin.set_fact:
+    wazuh_server_api_token: >-
+      {{ (wazuh_server_api_auth if wazuh_server_api_auth.status == 200
+          else wazuh_server_api_default).json.data.token }}
+  no_log: true
+
+- name: Check the API password of the "wazuh-wui" user
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_api_url }}/security/user/authenticate"
+    method: POST
+    user: wazuh-wui
+    password: "{{ wazuh_api_wui_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200, 401]
+  register: wazuh_server_wui_auth
+  no_log: true
+
+- name: List the API users
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_api_url }}/security/users"
+    headers:
+      Authorization: "Bearer {{ wazuh_server_api_token }}"
+    validate_certs: false
+  register: wazuh_server_api_users
+  when: wazuh_server_api_auth.status == 401 or wazuh_server_wui_auth.status == 401
+  no_log: true
+
+- name: Set the API passwords
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_api_url }}/security/users/{{ wazuh_server_user_id }}"
+    method: PUT
+    headers:
+      Authorization: "Bearer {{ wazuh_server_api_token }}"
+    body_format: json
+    body:
+      password: "{{ item.password }}"
+    validate_certs: false
+  # Changing a user's password revokes that user's tokens, and the token used
+  # here belongs to "wazuh". So "wazuh-wui" must be changed first, "wazuh" last.
+  loop:
+    - name: wazuh-wui
+      password: "{{ wazuh_api_wui_password }}"
+      needed: "{{ wazuh_server_wui_auth.status == 401 }}"
+    - name: wazuh
+      password: "{{ wazuh_api_password }}"
+      needed: "{{ wazuh_server_api_auth.status == 401 }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    wazuh_server_user_id: >-
+      {{ (wazuh_server_api_users.json.data.affected_items
+          | selectattr('username', 'equalto', item.name) | first).id }}
+  when: item.needed | bool
+  changed_when: true
+  no_log: true
+
+- name: Check the alert retention policy
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/_plugins/_ism/policies/wazuh-alerts-retention"
+    user: admin
+    password: "{{ wazuh_indexer_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    status_code: [200, 404]
+  register: wazuh_server_ism_policy
+  no_log: true
+
+- name: Create the alert retention policy
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/_plugins/_ism/policies/wazuh-alerts-retention"
+    method: PUT
+    user: admin
+    password: "{{ wazuh_indexer_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    body_format: json
+    body:
+      policy:
+        description: "Delete Wazuh alert indices after {{ wazuh_server_alert_retention }}"
+        default_state: hot
+        states:
+          - name: hot
+            actions: []
+            transitions:
+              - state_name: delete
+                conditions:
+                  min_index_age: "{{ wazuh_server_alert_retention }}"
+          - name: delete
+            actions:
+              - delete: {}
+            transitions: []
+        ism_template:
+          - index_patterns:
+              - wazuh-alerts-*
+            priority: 100
+    status_code: [200, 201]
+  when: wazuh_server_ism_policy.status == 404
+  register: wazuh_server_ism_created
+  changed_when: true
+  no_log: true
+
+# The template only covers indices created from now on
+- name: Apply the retention policy to existing alert indices
+  ansible.builtin.uri:
+    url: "{{ wazuh_server_indexer_url }}/_plugins/_ism/add/wazuh-alerts-*"
+    method: POST
+    user: admin
+    password: "{{ wazuh_indexer_admin_password }}"
+    force_basic_auth: true
+    validate_certs: false
+    body_format: json
+    body:
+      policy_id: wazuh-alerts-retention
+  when: wazuh_server_ism_created is changed
+  changed_when: true
+  no_log: true

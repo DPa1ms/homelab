@@ -18,7 +18,7 @@ Runs Uptime Kuma, which watches every other host and service and sends alerts to
 | Disk | 4 GB on `local-lvm` |
 | Network | Static IPv4 in the lab range on `vmbr0` (`/16`), container firewall enabled on `net0`; Tailscale (`tag:monitor`) |
 | Container DNS | `dns` (AdGuard Home), so Kuma can resolve `*.lab` names |
-| Start at boot / order | Yes / 4, after every host it monitors |
+| Start at boot / order | Yes / 5, after every host it monitors |
 
 `nesting` and `keyctl` let Docker run inside the unprivileged container. `/dev/net/tun` lets Tailscale create its network interface.
 
@@ -41,6 +41,8 @@ The Proxmox container firewall protects this host, because UFW does not run in u
 | IN | 3001 TCP | `apps` | Nginx Proxy Manager serves `kuma.lab` |
 | IN | Ping macro | `lan` IP set | Reachability checks |
 
+`mon` runs a Wazuh agent like every other host. Its file integrity monitoring is real-time rather than who-data, because `auditd` cannot run in an LXC. See [Security Monitoring with Wazuh](../security/wazuh.md).
+
 `mon` is also the only member of the `monitor` IP set, which other firewalls use to let it in:
 
 | Where | Rule | Reason |
@@ -48,6 +50,7 @@ The Proxmox container firewall protects this host, because UFW does not run in u
 | Datacenter firewall | IN 8006 TCP from `monitor` | Proxmox web UI check. SSH to `pveLab` stays limited to the admin workstation |
 | `apps`, `vault`, `dns` | Ping from `lan` (already present) | Host checks |
 | Tailscale access policy | `tag:monitor` → `tag:server:443` only | Vaultwarden check |
+| `siem` | 1514 TCP from the `agents` IP set, which includes `mon` | Agent connection, and Kuma's TCP check |
 
 Because Kuma runs in Docker inside an LXC, the Proxmox firewall filters its traffic outside the container, and Docker cannot bypass it. See [Docker and the Firewall](../security/docker-firewall.md#containers-inside-an-lxc).
 
@@ -75,6 +78,7 @@ Every check retries twice before alerting, and checks are grouped by host. The f
 | dns | Host ping; AdGuard resolves `budget.lab` | Ping, DNS |
 | apps | Host ping; Actual Budget; Nginx Proxy Manager admin, **expecting 403** | Ping, HTTPS |
 | vault | Host ping; Vaultwarden `/alive` over Tailscale | Ping, HTTPS |
+| siem | Host ping; Wazuh dashboard at `wazuh.lab`, **expecting 403**; agent listener on port 1514 | Ping, HTTPS, TCP |
 
 Two recurring maintenance windows pause only the checks whose containers a nightly backup stops: 02:19–02:34 for Actual Budget and the Nginx Proxy Manager admin check, and 02:39–02:54 for Vaultwarden. Ping checks are never paused. See [ADR 0003](../decisions/0003-monitoring-and-alerting.md#noise-control).
 

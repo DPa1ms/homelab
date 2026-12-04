@@ -5,6 +5,7 @@ ignore: |
   .venv/
   site/
   .git
+  ansible/vendor/
 
 rules:
   document-start:

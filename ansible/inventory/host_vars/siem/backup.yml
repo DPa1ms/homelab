@@ -1,0 +1,6 @@
+---
+# Only the settings: rules, configuration and agent keys (ADR 0005).
+# Alert data is rebuilt, not restored.
+restic_backup_paths:
+  - /var/ossec/etc
+restic_backup_time: "02:10"

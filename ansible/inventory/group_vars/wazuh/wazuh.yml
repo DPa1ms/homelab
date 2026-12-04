@@ -1,0 +1,63 @@
+---
+# Wazuh central components on siem (ADR 0005). Variables for Wazuh's roles in
+# vendor/wazuh-ansible, plus this lab's wazuh_server role.
+
+# Single node: indexer, manager and dashboard all on 127.0.0.1, as in
+# wazuh-ansible's playbooks/wazuh-single.yml
+single_node: true
+minimum_master_nodes: 1
+indexer_node_master: true
+indexer_network_host: 127.0.0.1
+instances:
+  node1:
+    name: node-1
+    ip: 127.0.0.1
+    role: indexer
+filebeat_node_name: node-1
+filebeat_output_indexer_hosts:
+  - 127.0.0.1
+
+# Half of the VM's 8 GB for the indexer heap, as Wazuh recommends
+indexer_jvm_xms: 4096
+
+# Certificates are generated on the admin workstation, outside the repository.
+# This folder must NOT exist before the first run: the role skips generation
+# when it does.
+local_certs_path: "{{ lookup('ansible.builtin.env', 'HOME') }}/Projects/homelab-private/wazuh-certs"
+
+# Passwords come from Ansible Vault (group_vars/all/wazuh_secrets.yml), never
+# the roles' "changeme" defaults. The dashboard login is "admin".
+indexer_admin_password: "{{ wazuh_indexer_admin_password }}"
+indexer_security_password: "{{ wazuh_indexer_admin_password }}"
+dashboard_password: "{{ wazuh_kibanaserver_password }}"
+wazuh_api_credentials:
+  - id: default
+    url: https://127.0.0.1
+    port: 55000
+    username: wazuh-wui
+    password: "{{ wazuh_api_wui_password }}"
+
+# Agents must present this password to enrol
+authd_pass: "{{ wazuh_enrollment_password }}"
+
+# Merged by the manager role on top of its defaults
+wazuh_manager_config:
+  authd:
+    use_password: 'yes'
+  localfiles:
+    # Debian 13 has no /var/log/auth.log or /var/log/syslog: read the journal
+    debian:
+      - format: journald
+        location: journald
+      - format: syslog
+        location: /var/log/dpkg.log
+  integrations:
+    # Level 10 and above go to the phone (wazuh_server installs the script)
+    - name: custom-ntfy
+      hook_url: "https://ntfy.sh/{{ wazuh_ntfy_topic }}"
+      alert_level: 10
+      alert_format: json
+  # This lab's rules, copied to /var/ossec/etc/rules/. Decoders keep the
+  # role's default folder until the lab needs its own.
+  ruleset:
+    rules_path: "{{ playbook_dir }}/../../hosts/siem/wazuh/rules/"

@@ -1,7 +1,7 @@
 # ADR 0003: Monitoring, Alerting, and Intrusion Prevention
 
 **Date:** 11/25/26
-**Status:** Accepted. Uptime Kuma, ntfy, and CrowdSec implemented Dec 2026 (Phase 8, Part 1); the Wazuh check is added in Part 2
+**Status:** Accepted. Uptime Kuma, ntfy, and CrowdSec implemented Dec 2026 (Phase 8, Part 1); the `siem` checks added in Part 2
 **Decision:** Uptime Kuma on a dedicated LXC, with layered checks and alerts through ntfy.sh; CrowdSec on `apps` with a host firewall bouncer
 
 ## Context
@@ -55,10 +55,11 @@ Kuma checks each host and, separately, the services on it. Which alerts fire tog
 | Service | Actual Budget at `budget.lab` | HTTPS |
 | Service | Nginx Proxy Manager at `npm.lab`, expecting **403** | HTTPS |
 | Service | Vaultwarden at `https://vault.<tailnet>.ts.net/alive`, over Tailscale | HTTPS |
-| Service | Wazuh dashboard on `siem` | HTTPS |
+| Service | Wazuh dashboard at `wazuh.lab`, expecting **403** | HTTPS |
+| Service | Wazuh agent listener on `siem`, port 1514 | TCP |
 | Service | Proxmox web UI on port 8006 (certificate not checked, because `pveLab` uses a self-signed certificate) | HTTPS |
 
-The `npm.lab` check expects 403 because `mon` is not on the admin access list. A 403 proves both that NPM is running and that the access list is still enforced; a 200 would mean the restriction broke. HTTPS checks also warn before certificates expire.
+The `npm.lab` and `wazuh.lab` checks expect 403 because `mon` is not on the admin access list. A 403 proves both that NPM is running and that the access list is still enforced; a 200 would mean the restriction broke. HTTPS checks also warn before certificates expire.
 
 ### Reading the Alerts
 

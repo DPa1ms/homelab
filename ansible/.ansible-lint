@@ -1,0 +1,4 @@
+---
+# Wazuh's vendored roles are third-party code, pinned and not edited here
+exclude_paths:
+  - vendor/

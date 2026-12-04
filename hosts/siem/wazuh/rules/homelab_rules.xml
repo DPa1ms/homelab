@@ -1,0 +1,16 @@
+<!-- Local rules for this homelab (ADR 0005). Rule IDs 100100-100199. -->
+
+<group name="local,rootcheck,lxc,">
+
+  <!--
+    Unprivileged LXC containers (dns, mon) keep their own files in /dev, such as
+    /dev/.lxc-boot-id and /dev/.lxc/proc/*. The rootkit check (rule 510) reports
+    them as possible hidden files on every scan.
+  -->
+  <rule id="100100" level="0">
+    <if_sid>510</if_sid>
+    <match>/dev/.lxc</match>
+    <description>Ignore LXC's own files in /dev (rootcheck false positive)</description>
+  </rule>
+
+</group>

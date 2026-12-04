@@ -37,6 +37,7 @@ Hosts general-purpose Docker applications behind Nginx Proxy Manager, starting w
 | `budget.lab.<domain>` | `actual:5006` | LAN |
 | `npm.lab.<domain>` | `127.0.0.1:81` (NPM admin UI) | Admin workstation only, through an NPM access list |
 | `kuma.lab.<domain>` | `mon:3001` (Uptime Kuma), with websockets | Admin workstation only, through an NPM access list |
+| `wazuh.lab.<domain>` | `https://siem:443` (Wazuh dashboard) | Admin workstation only, through an NPM access list |
 
 ## Firewall Rules
 

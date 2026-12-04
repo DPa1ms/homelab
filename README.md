@@ -21,9 +21,10 @@ The homelab runs on an HP EliteDesk 800 G6 Mini using Proxmox VE as its hypervis
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale |
 | mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale |
+| siem | Debian VM | Wazuh SIEM (indexer, manager, dashboard) |
 | tmpl-debian | VM Template | Golden Debian image |
 
-`apps` also runs CrowdSec. A Wazuh SIEM is added later in Phase 8.
+`apps` also runs CrowdSec. Every host, including the Proxmox host, runs a Wazuh agent that reports to `siem`.
 
 For detailed hardware specifications, storage allocation, and network architecture, see [Architecture Documentation](docs/architecture.md).
 
@@ -56,6 +57,7 @@ homelab/
 - **Backups:** restic and rclone to Google Drive
 - **Monitoring and Alerts:** Uptime Kuma, healthchecks.io, ntfy
 - **Intrusion Prevention:** CrowdSec, Fail2ban
+- **Security Monitoring:** Wazuh SIEM, CIS Debian 13 benchmark
 
 ## Security Practices
 
@@ -65,6 +67,7 @@ homelab/
 - Vaultwarden is reachable only over Tailscale, with a least-privilege access policy
 - Uptime Kuma and healthchecks.io send outage and backup alerts to a phone
 - CrowdSec bans attacking addresses on the reverse proxy host, including on Docker-published ports
+- Wazuh collects security events from every host, with file integrity monitoring, vulnerability detection, and a CIS benchmark baseline; serious alerts go to a phone
 - Infrastructure configuration is managed through version control
 - Backups are encrypted before leaving the host, and restores are tested
 
@@ -80,9 +83,11 @@ The project wiki is maintained using MkDocs.
 | [Applications Host](docs/hosts/apps.md) | Docker applications and reverse proxy |
 | [Vault Host](docs/hosts/vault.md) | Vaultwarden and Tailscale |
 | [Monitoring Host](docs/hosts/mon.md) | Uptime Kuma and alerting |
+| [SIEM Host](docs/hosts/siem.md) | Wazuh server |
 | [Security](docs/security/README.md) | Security practices and hardening |
 | [Uptime Monitoring](docs/security/uptime-kuma.md) | Layered checks and phone alerts |
 | [Intrusion Prevention](docs/security/crowdsec.md) | CrowdSec on the reverse proxy |
+| [Security Monitoring](docs/security/wazuh.md) | Wazuh and the CIS benchmark baseline |
 | [Runbooks](docs/runbooks/README.md) | Maintenance and recovery procedures |
 | [Restore From Backup](docs/runbooks/restore-from-backup.md) | Restoring from the encrypted off-site backups |
 

@@ -1,0 +1,49 @@
+---
+# Wazuh SIEM (ADR 0005), built with Wazuh's own Ansible roles from
+# vendor/wazuh-ansible (pinned to v4.14.11).
+#
+# Run from ansible/:  ansible-playbook playbooks/siem.yml -K
+# -K is needed because the agent play includes pveLab.
+
+# Certificates are generated once, on this workstation, into
+# ~/homelab-private/wazuh-certs (outside the repository). Later runs reuse them.
+- name: Generate the Wazuh certificates on the admin workstation
+  hosts: wazuh
+  become: false
+  roles:
+    - role: wazuh-indexer
+      vars:
+        perform_installation: false
+  tags:
+    - generate-certs
+
+- name: Install the Wazuh indexer, manager and dashboard on siem
+  hosts: wazuh
+  become: true
+  roles:
+    - wazuh-indexer
+    - ansible-wazuh-manager
+    - ansible-filebeat-oss
+    - wazuh-dashboard
+    # This lab's settings: firewall, passwords, retention, ntfy, shared agent config
+    - wazuh_server
+
+- name: Install and enrol the Wazuh agents
+  hosts: wazuh_agents
+  become: true
+  pre_tasks:
+    # Who-data (who changed a file) needs auditd, which cannot run in an LXC
+    - name: Install auditd for who-data on VMs
+      ansible.builtin.apt:
+        name: auditd
+        state: present
+      when: "'vms' in group_names"
+
+    # Wazuh's docker-listener reads Docker events through the Docker SDK
+    - name: Install the Docker SDK for Python on Docker hosts
+      ansible.builtin.apt:
+        name: python3-docker
+        state: present
+      when: "'docker_hosts' in group_names"
+  roles:
+    - ansible-wazuh-agent

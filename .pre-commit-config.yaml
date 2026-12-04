@@ -1,4 +1,7 @@
 ---
+# Vendored third-party code (Wazuh's Ansible roles) is not ours to reformat
+exclude: ^ansible/vendor/
+
 repos:
   # Scan for leaked secrets
   - repo: https://github.com/gitleaks/gitleaks

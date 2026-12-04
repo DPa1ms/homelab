@@ -5,6 +5,8 @@ all:
   vars:
     common_admin_user: dpa1ms
     ansible_user: "{{ common_admin_user }}"
+    # Same zone as pveLab (timedatectl), so backup times and logs line up
+    common_timezone: America/Chicago
     # Addresses allowed to SSH to guests (UFW). Use your admin workstation.
     common_mgmt_networks:
       - 192.0.2.10/32
@@ -25,6 +27,8 @@ all:
           ansible_host: 192.0.2.20
         vault:
           ansible_host: 192.0.2.21
+        siem:
+          ansible_host: 192.0.2.22
           # Your tailnet's MagicDNS name (admin console, DNS page)
           vaultwarden_domain: https://vault.example-tailnet.ts.net
     docker_hosts:
@@ -33,6 +37,19 @@ all:
         vault:
         mon:
     backup_hosts:
+      hosts:
+        dns:
+        apps:
+        vault:
+        mon:
+        siem:
+        pveLab:
+    # Wazuh server (playbooks/siem.yml). The group is not named "siem",
+    # because a group and host with the same name confuse Ansible.
+    wazuh:
+      hosts:
+        siem:
+    wazuh_agents:
       hosts:
         dns:
         apps:

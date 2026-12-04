@@ -1,0 +1,9 @@
+---
+wazuh_server_api_url: https://127.0.0.1:55000
+wazuh_server_indexer_url: https://127.0.0.1:9200
+
+# Alert indices older than this are deleted (ADR 0005, Decision 4)
+wazuh_server_alert_retention: 30d
+
+# Addresses allowed to the dashboard on 443, besides Nginx Proxy Manager on apps
+wazuh_server_dashboard_sources: "{{ common_mgmt_networks }}"

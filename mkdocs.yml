@@ -72,6 +72,7 @@ nav:
       - Applications: hosts/apps.md
       - Vault: hosts/vault.md
       - Monitoring: hosts/mon.md
+      - SIEM: hosts/siem.md
 
   - Security:
       - Security Standards: security/README.md
@@ -81,6 +82,7 @@ nav:
       - Secrets Management: security/secrets-management.md
       - Uptime Monitoring: security/uptime-kuma.md
       - Intrusion Prevention: security/crowdsec.md
+      - Security Monitoring: security/wazuh.md
 
   - Operations:
       - Runbooks: runbooks/README.md
@@ -94,3 +96,4 @@ nav:
       - ADR 0002 - Backup Strategy: decisions/0002-backup-strategy.md
       - ADR 0003 - Monitoring and Alerting: decisions/0003-monitoring-and-alerting.md
       - ADR 0004 - Network Segmentation: decisions/0004-network-segmentation.md
+      - ADR 0005 - Security Monitoring with Wazuh: decisions/0005-siem-with-wazuh.md

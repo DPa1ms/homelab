@@ -1,0 +1,48 @@
+---
+# Wazuh agents on every host (ADR 0005). Variables for Wazuh's
+# ansible-wazuh-agent role in vendor/wazuh-ansible.
+
+wazuh_managers:
+  - address: "{{ hostvars['siem']['ansible_host'] }}"
+    port: 1514
+    protocol: tcp
+    register: true
+
+authd_pass: "{{ wazuh_enrollment_password }}"
+
+# Who-data needs auditd, which only runs on the VMs. The LXCs and pveLab
+# watch the same paths in real time instead (what changed, not who).
+wazuh_homelab_watch: "{{ 'whodata=\"yes\"' if 'vms' in group_names else 'realtime=\"yes\"' }}"
+
+wazuh_homelab_fim_base:
+  - dirs: /etc,/usr/bin,/usr/sbin
+    checks: ''
+  - dirs: /bin,/sbin,/boot
+    checks: ''
+  - dirs: /etc/ssh,/etc/sudoers.d
+    checks: "{{ wazuh_homelab_watch }}"
+
+# Compose files of every stack on Docker hosts
+wazuh_homelab_fim_stacks:
+  - dirs: /opt/stacks
+    checks: 'restrict="docker-compose.yml$"'
+
+# Proxmox cluster configuration (a FUSE file system, so scheduled scans only)
+wazuh_homelab_fim_pve:
+  - dirs: /etc/pve
+    checks: ''
+
+# Merged by the agent role on top of its defaults
+wazuh_agent_config:
+  enrollment:
+    enabled: 'yes'
+    manager_address: "{{ hostvars['siem']['ansible_host'] }}"
+    port: 1515
+  # Wazuh detects and reports; CrowdSec blocks (ADR 0005, Decision 10)
+  active_response:
+    ar_disabled: 'yes'
+  syscheck:
+    directories: >-
+      {{ wazuh_homelab_fim_base
+         + (wazuh_homelab_fim_stacks if 'docker_hosts' in group_names else [])
+         + (wazuh_homelab_fim_pve if 'proxmox' in group_names else []) }}

@@ -57,6 +57,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Wazuh's roles (ansible/vendor/wazuh-ansible) are a submodule
+          submodules: true
 
       - name: Set up Python
         uses: actions/setup-python@v5

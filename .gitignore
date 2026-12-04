@@ -26,6 +26,11 @@ backups/
 *.dump
 *.sql.gz
 
+# Wazuh certificates (generated outside the repo; safety net)
+wazuh-certs/
+**/indexer/certificates/
+wazuh-certificates/
+
 # Backup credentials
 rclone.conf
 .restic-password
