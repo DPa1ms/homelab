@@ -5,8 +5,6 @@ all:
   vars:
     common_admin_user: dpa1ms
     ansible_user: "{{ common_admin_user }}"
-    # Same zone as pveLab (timedatectl), so backup times and logs line up
-    common_timezone: America/Chicago
     # Addresses allowed to SSH to guests (UFW). Use your admin workstation.
     common_mgmt_networks:
       - 192.0.2.10/32
@@ -19,6 +17,8 @@ all:
       hosts:
         dns:
           ansible_host: 192.0.2.11
+        mon:
+          ansible_host: 192.0.2.12
     vms:
       hosts:
         apps:
@@ -31,9 +31,15 @@ all:
       hosts:
         apps:
         vault:
+        mon:
     backup_hosts:
       hosts:
         dns:
         apps:
         vault:
+        mon:
         pveLab:
+    test:
+      hosts:
+        test-vm:
+          ansible_host: 192.0.2.50

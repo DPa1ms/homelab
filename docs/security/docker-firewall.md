@@ -1,6 +1,6 @@
 # Docker and the Firewall
 
-**Applies to:** `apps` (and `vault` from Phase 6)
+**Applies to:** `apps`, `vault`, and `mon`
 **Phase:** 5 — Applications infrastructure
 
 Docker publishes container ports through its own firewall rules, which take effect before UFW. A port that UFW denies can still be reachable if a container publishes it. This homelab handles that by publishing almost nothing and filtering outside the VM, rather than relying on UFW.
@@ -51,6 +51,14 @@ The firewall only applies when the **Firewall** option is enabled on the VM's ne
 
 The Nginx Proxy Manager admin UI is served at `https://npm.lab.<domain>` behind an access list that allows only the admin workstation. Other LAN devices receive `403 Forbidden` before reaching the login page, and the login itself travels over HTTPS.
 
+## Bans on Docker-Published Ports
+
+The same forwarding that bypasses UFW also bypasses any ban on the `INPUT` chain. CrowdSec's firewall bouncer on `apps` therefore adds its bans to both `INPUT` (SSH) and `DOCKER-USER`, the chain Docker reserves for administrator rules and checks before forwarding to a container. A banned address cannot reach Nginx Proxy Manager's 80 or 443. See [Intrusion Prevention with CrowdSec](crowdsec.md).
+
+## Containers Inside an LXC
+
+On `mon`, Docker runs inside an unprivileged LXC container. Docker's rules there apply only inside the container's own network namespace, while the Proxmox container firewall filters traffic on the host side of the container's network interface. Docker cannot bypass it, so the problem above does not arise. Publishing Uptime Kuma's port 3001 is safe because the container firewall allows it only from the admin workstation and `apps`.
+
 ## Verification
 
 On the host:
@@ -75,6 +83,6 @@ Expected: 80 and 443 open; 22, 81, and 5006 filtered.
 | Option | Why it was not used |
 |---|---|
 | Rely on UFW alone | Docker bypasses it for published ports |
-| Add rules to Docker's `DOCKER-USER` chain | Works, but adds hand-written iptables rules inside each VM; the Proxmox firewall achieves the same result in one place |
+| Add hand-written rules to Docker's `DOCKER-USER` chain | Works, but adds iptables rules inside each VM; the Proxmox firewall achieves the same result in one place. (CrowdSec's bouncer does use `DOCKER-USER` on `apps`, but only for its own automatic bans; see below) |
 | Disable Docker's iptables management (`"iptables": false`) | Breaks container networking and requires manual NAT rules |
 | Publish the admin UI on port 81 to the admin workstation | The login would travel over plain HTTP, and the Proxmox firewall would be the only restriction |

@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# Sends one ntfy message per ban decision.
+type: http
+name: http_default
+log_level: info
+
+format: |
+{% raw %}
+  {{ range . -}}
+  {{ range .Decisions -}}
+  {{ .Value }} banned for {{ .Duration }} ({{ .Scenario }})
+  {{ end -}}
+  {{ end -}}
+{% endraw %}
+
+url: {{ crowdsec_ntfy_server }}/{{ crowdsec_ntfy_topic }}
+method: POST
+headers:
+  Title: "CrowdSec ban on {{ inventory_hostname }}"
+  Priority: high
+  Tags: rotating_light

@@ -20,9 +20,10 @@ The homelab runs on an HP EliteDesk 800 G6 Mini using Proxmox VE as its hypervis
 | dns | Unprivileged LXC | AdGuard Home |
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale |
+| mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale |
 | tmpl-debian | VM Template | Golden Debian image |
 
-Monitoring and additional security services will be introduced in a later phase.
+`apps` also runs CrowdSec. A Wazuh SIEM is added later in Phase 8.
 
 For detailed hardware specifications, storage allocation, and network architecture, see [Architecture Documentation](docs/architecture.md).
 
@@ -53,13 +54,17 @@ homelab/
 - **Version Control:** Git and GitHub
 - **Secret Detection:** Gitleaks
 - **Backups:** restic and rclone to Google Drive
+- **Monitoring and Alerts:** Uptime Kuma, healthchecks.io, ntfy
+- **Intrusion Prevention:** CrowdSec, Fail2ban
 
 ## Security Practices
 
 - Secrets and credentials are excluded from Git
 - Gitleaks scans staged changes before commits
 - YAML validation and formatting checks run through pre-commit
-- Remote administration will use Tailscale
+- Vaultwarden is reachable only over Tailscale, with a least-privilege access policy
+- Uptime Kuma and healthchecks.io send outage and backup alerts to a phone
+- CrowdSec bans attacking addresses on the reverse proxy host, including on Docker-published ports
 - Infrastructure configuration is managed through version control
 - Backups are encrypted before leaving the host, and restores are tested
 
@@ -74,7 +79,10 @@ The project wiki is maintained using MkDocs.
 | [DNS Host](docs/hosts/dns.md) | AdGuard Home configuration |
 | [Applications Host](docs/hosts/apps.md) | Docker applications and reverse proxy |
 | [Vault Host](docs/hosts/vault.md) | Vaultwarden and Tailscale |
+| [Monitoring Host](docs/hosts/mon.md) | Uptime Kuma and alerting |
 | [Security](docs/security/README.md) | Security practices and hardening |
+| [Uptime Monitoring](docs/security/uptime-kuma.md) | Layered checks and phone alerts |
+| [Intrusion Prevention](docs/security/crowdsec.md) | CrowdSec on the reverse proxy |
 | [Runbooks](docs/runbooks/README.md) | Maintenance and recovery procedures |
 | [Restore From Backup](docs/runbooks/restore-from-backup.md) | Restoring from the encrypted off-site backups |
 

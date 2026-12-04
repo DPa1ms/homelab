@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Hosts general-purpose Docker applications behind Nginx Proxy Manager, starting with Actual Budget. Nginx Proxy Manager serves HTTPS with a wildcard certificate obtained through a Cloudflare DNS-01 challenge, so no ports are opened to the internet. Applications run on their own VM, separate from DNS and from password storage.
+Hosts general-purpose Docker applications behind Nginx Proxy Manager, starting with Actual Budget. CrowdSec watches the proxy's logs and bans attacking addresses. Nginx Proxy Manager serves HTTPS with a wildcard certificate obtained through a Cloudflare DNS-01 challenge, so no ports are opened to the internet. Applications run on their own VM, separate from DNS and from password storage.
 
 ## Specifications
 
@@ -29,12 +29,14 @@ Hosts general-purpose Docker applications behind Nginx Proxy Manager, starting w
 | Nginx Proxy Manager (HTTP) | 80 TCP | LAN | Redirects to HTTPS |
 | Nginx Proxy Manager admin UI | 81 TCP | Localhost only | Reached through `https://npm.lab.<domain>` (admin access list) or an SSH tunnel |
 | Actual Budget | 5006 TCP | `proxy` Docker network only | Not published; reached through `https://budget.lab.<domain>` |
+| CrowdSec local API | 8080 TCP | Localhost only | Used by the firewall bouncer on the same host |
 | SSH | 22 TCP | Admin IP set only | Key-only, `dpa1ms` only |
 
 | Hostname | Destination | Access |
 |---|---|---|
 | `budget.lab.<domain>` | `actual:5006` | LAN |
 | `npm.lab.<domain>` | `127.0.0.1:81` (NPM admin UI) | Admin workstation only, through an NPM access list |
+| `kuma.lab.<domain>` | `mon:3001` (Uptime Kuma), with websockets | Admin workstation only, through an NPM access list |
 
 ## Firewall Rules
 
@@ -51,12 +53,14 @@ This host has two firewall layers. Docker writes its own iptables rules for publ
 
 **UFW** (inside the VM, from the `common` role): deny incoming, allow SSH from the management address.
 
+**CrowdSec firewall bouncer** (inside the VM): drops traffic from banned addresses on the `INPUT` chain (SSH) and the `DOCKER-USER` chain (Nginx Proxy Manager's published ports). See [Intrusion Prevention with CrowdSec](../security/crowdsec.md).
+
 ## Configuration
 
 ### Deployment
 
 1. **VM:** full clone of `tmpl-debian` (see [VM Template](../proxmox/vm-template.md)), with `firewall=1` set on `net0` before first boot.
-2. **Ansible:** `ansible-playbook playbooks/site.yml --limit apps` applies the `common` and `docker` roles, then the `compose_stack` role. A second run makes no changes.
+2. **Ansible:** `ansible-playbook playbooks/site.yml --limit apps` applies the `common` and `docker` roles, then the `compose_stack` and `crowdsec` roles. A second run makes no changes.
 
 The `compose_stack` role creates `/opt/stacks/<stack>/` for each stack, copies that stack's compose file from `hosts/apps/compose/<stack>/` in this repository, and starts it with Docker Compose. Stacks are deployed in order, because Nginx Proxy Manager creates the shared network that Actual Budget joins.
 
@@ -80,6 +84,21 @@ A single Let's Encrypt wildcard certificate covers `*.lab.<domain>`. It is issue
 - The admin UI listens only on localhost. It is reached through an HTTPS proxy host restricted by an access list to the admin workstation, so the login never crosses the network in plain HTTP. Other devices receive `403 Forbidden`.
 - Two-factor authentication is enabled on the admin account.
 - Proxy hosts use **Force SSL**, **HTTP/2**, **HSTS**, and **Block common exploits**.
+
+### CrowdSec
+
+The `crowdsec` role installs CrowdSec and its iptables firewall bouncer from CrowdSec's own apt repository.
+
+| Setting | Value | Reason |
+|---|---|---|
+| Logs read | `/opt/stacks/npm/data/logs/*.log` and SSH in the systemd journal | Attacks against the proxy and SSH |
+| Collections | `crowdsecurity/nginx-proxy-manager`, plus `crowdsecurity/linux` from the package | Parsers and scenarios for these logs |
+| Whitelist | Admin workstation and `mon` only; the default private-network whitelist is removed | The default would ignore every LAN attacker. `mon` triggers 403s by design |
+| Bans | 4 hours, on `INPUT` and `DOCKER-USER` | Docker-published ports skip `INPUT` |
+| Notifications | ntfy, high priority | Each ban reaches the phone |
+| Console | Enrolled | Dashboard for the write-ups |
+
+To remove a ban, see [Unblock a Banned Address](../runbooks/crowdsec-unban.md). Decisions are recorded in [ADR 0003](../decisions/0003-monitoring-and-alerting.md#decision-7-crowdsec-on-apps).
 
 ### Actual Budget
 
@@ -116,6 +135,8 @@ To rebuild from scratch:
 | `https://budget.lab.<domain>` from a non-admin device | Loads |
 | `https://npm.lab.<domain>` from a non-admin device | `403 Forbidden` |
 | `nmap -Pn -p 22,80,81,443,5006` from a non-admin device | 80 and 443 open; 22, 81, and 5006 filtered |
+| Probe of sensitive paths from a non-whitelisted device | CrowdSec ban and ntfy alert; HTTPS and SSH from that device time out until the ban is removed |
+| Uptime Kuma checks from `mon` | Never banned |
 
 ## Known Issues
 

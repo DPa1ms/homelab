@@ -1,0 +1,5 @@
+---
+# Tells healthchecks.io that mon and Uptime Kuma are alive. If the pings
+# stop, healthchecks.io alerts through ntfy.
+heartbeat_check_url: http://127.0.0.1:3001
+heartbeat_interval: 5min

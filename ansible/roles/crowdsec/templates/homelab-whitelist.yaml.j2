@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+name: homelab/whitelist
+description: "Addresses CrowdSec must never ban: the admin workstation and the monitoring server"
+whitelist:
+  reason: "trusted homelab address"
+  ip:
+    - "127.0.0.1"
+    - "::1"
+  cidr:
+{% for cidr in crowdsec_whitelist_cidrs %}
+    - "{{ cidr }}"
+{% endfor %}

@@ -10,3 +10,7 @@ tailscale_auth_key: ""
 # Local service to publish on the tailnet over HTTPS with `tailscale serve`.
 # Leave empty to publish nothing.
 tailscale_serve_target: ""
+
+# UFW rules are only added on full VMs. LXC containers have no UFW and are
+# filtered by the Proxmox container firewall instead.
+tailscale_manage_ufw: "{{ ansible_facts['virtualization_type'] == 'kvm' }}"

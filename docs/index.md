@@ -46,9 +46,10 @@ The infrastructure is divided into dedicated guests based on service responsibil
 | dns | Unprivileged LXC | AdGuard Home |
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale |
+| mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale |
 | tmpl-debian | VM Template | Golden Debian image |
 
-Additional monitoring and security services will be introduced in a later phase.
+`apps` also runs CrowdSec, which bans attacking addresses on its firewall. A Wazuh SIEM is added later in Phase 8.
 
 ## Documentation Navigation
 
@@ -62,20 +63,26 @@ Additional monitoring and security services will be introduced in a later phase.
 - [DNS Host](hosts/dns.md) — AdGuard Home configuration and DNS management.
 - [Applications Host](hosts/apps.md) — Docker applications and reverse proxy.
 - [Vault Host](hosts/vault.md) — Vaultwarden and Tailscale.
+- [Monitoring Host](hosts/mon.md) — Uptime Kuma and alerting.
 
 ### Security
 
 - [Security Documentation](security/README.md) — Security practices, hardening, and auditing.
+- [Uptime Monitoring](security/uptime-kuma.md) — Layered checks and phone alerts.
+- [Intrusion Prevention](security/crowdsec.md) — CrowdSec on the reverse proxy.
 
 ### Operations
 
 - [Runbooks](runbooks/README.md) — Maintenance, troubleshooting, backup, and recovery procedures.
 - [Restore From Backup](runbooks/restore-from-backup.md) — Restoring data from the encrypted Google Drive backups, with drill results.
+- [Unblock a Banned Address](runbooks/crowdsec-unban.md) — Removing a CrowdSec ban.
 
 ### Architectural Decisions
 
 - [ADR 0001: Hypervisor and Repository Architecture](decisions/0001-hypervisor-and-layout.md) — Reasons behind the selected infrastructure and repository design.
 - [ADR 0002: Backup Strategy](decisions/0002-backup-strategy.md) — Encrypted off-site backups to Google Drive.
+- [ADR 0003: Monitoring, Alerting, and Intrusion Prevention](decisions/0003-monitoring-and-alerting.md) — Uptime Kuma, layered checks, ntfy alerts, and CrowdSec.
+- [ADR 0004: Network Segmentation and Address Plan](decisions/0004-network-segmentation.md) — Why there are no VLANs, and how addresses identify traffic.
 
 ## Technology Stack
 
@@ -96,6 +103,9 @@ Additional monitoring and security services will be introduced in a later phase.
 | Version Control | Git and GitHub |
 | Secret Detection | Gitleaks |
 | Backups | restic and rclone to Google Drive |
+| Monitoring | Uptime Kuma, healthchecks.io |
+| Alerts | ntfy |
+| Intrusion Prevention | CrowdSec, Fail2ban |
 
 ## Project Roadmap
 
@@ -111,7 +121,7 @@ The infrastructure is being implemented in phases to ensure that documentation, 
 | 5 | Applications infrastructure | Complete |
 | 6 | Password management infrastructure | Complete |
 | 7 | Backup and recovery implementation | Complete |
-| 8 | Monitoring and security improvements | Pending |
+| 8 | Monitoring and security improvements | In Progress |
 | 9 | Final hardening and publishing | Pending |
 | 10 | Platform migrations (own Google OAuth client for backups, documentation site generator) | Pending |
 
@@ -149,6 +159,7 @@ homelab/
 ├── hosts/
 │   ├── dns/
 │   ├── apps/
+│   ├── mon/
 │   └── vault/
 └── ansible/
     ├── inventory/

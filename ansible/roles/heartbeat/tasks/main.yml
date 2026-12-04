@@ -1,0 +1,56 @@
+---
+- name: Refuse to run without a heartbeat URL
+  ansible.builtin.assert:
+    that: heartbeat_url | length > 0
+    fail_msg: heartbeat_url must be set (encrypted) in host_vars/<host>/secrets.yml.
+
+- name: Install curl
+  ansible.builtin.apt:
+    name: curl
+    state: present
+
+- name: Create the heartbeat configuration directory
+  ansible.builtin.file:
+    path: /etc/heartbeat
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the heartbeat environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: /etc/heartbeat/env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install the heartbeat script
+  ansible.builtin.template:
+    src: heartbeat.sh.j2
+    dest: /usr/local/sbin/heartbeat
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the heartbeat service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - heartbeat.service
+    - heartbeat.timer
+  notify: Reload systemd
+
+- name: Apply systemd changes before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the heartbeat timer
+  ansible.builtin.systemd_service:
+    name: heartbeat.timer
+    state: started
+    enabled: true

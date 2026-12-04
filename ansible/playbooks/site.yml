@@ -28,6 +28,8 @@
         compose_stack_names:
           - npm
           - actual
+    # Reads NPM's logs and bans attackers on the host firewall
+    - crowdsec
 
 - name: Deploy Vaultwarden behind Tailscale on the vault server
   hosts: vault
@@ -40,6 +42,18 @@
       vars:
         compose_stack_names:
           - vaultwarden
+
+- name: Deploy Uptime Kuma on the monitoring server
+  hosts: mon
+  become: true
+  roles:
+    # Joins the tailnet as tag:monitor so Kuma can check Vaultwarden
+    - tailscale
+    - role: compose_stack
+      vars:
+        compose_stack_names:
+          - uptime-kuma
+    - heartbeat
 
 # pveLab's sudo asks for a password: run with -K (--ask-become-pass)
 # whenever pveLab is included.

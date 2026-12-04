@@ -1,0 +1,21 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Pings healthchecks.io if this host, and optionally a local service, are up.
+set -euo pipefail
+set -a
+# shellcheck source=/dev/null
+. /etc/heartbeat/env
+set +a
+
+# The nightly backup stops the service on purpose. Skip this run instead of
+# reporting a failure; healthchecks.io's grace time covers the gap.
+if systemctl is-active --quiet homelab-backup.service; then
+  exit 0
+fi
+
+if [ -n "${CHECK_URL:-}" ] && ! curl -fsS -m 10 -o /dev/null "$CHECK_URL"; then
+  curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL}/fail" || true
+  exit 1
+fi
+
+curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL"

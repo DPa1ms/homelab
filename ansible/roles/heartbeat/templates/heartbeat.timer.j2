@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Heartbeat ping to healthchecks.io
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ heartbeat_interval }}
+
+[Install]
+WantedBy=timers.target

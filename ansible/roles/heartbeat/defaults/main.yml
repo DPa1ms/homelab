@@ -1,0 +1,9 @@
+---
+# healthchecks.io ping URL (encrypted in host_vars/<host>/secrets.yml)
+heartbeat_url: ""
+
+# Optional local URL that must answer before a success ping is sent.
+# If it does not answer, a failure ping is sent so the alert is immediate.
+heartbeat_check_url: ""
+
+heartbeat_interval: 5min

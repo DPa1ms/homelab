@@ -60,9 +60,10 @@ The tailnet policy limits what can reach `vault`, independently of the host fire
 |---|---|---|
 | Your devices (`autogroup:member`) | Servers (`tag:server`) | TCP 443 only |
 | Your devices | Your other devices (`autogroup:self`) | All ports |
+| Monitoring (`tag:monitor`, the `mon` host) | Servers (`tag:server`) | TCP 443 only |
 | Servers (`tag:server`) | Anything | Nothing |
 
-Only tailnet admins can apply `tag:server` to a device. Because `vault` is tagged, it belongs to no user, and its node key does not expire.
+Only tailnet admins can apply `tag:server` or `tag:monitor` to a device. The separate `tag:monitor` lets Uptime Kuma check Vaultwarden over the same path phones use, without giving servers access to each other. Because `vault` is tagged, it belongs to no user, and its node key does not expire.
 
 ## Configuration
 

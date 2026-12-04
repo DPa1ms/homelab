@@ -45,9 +45,9 @@ Administrative access should be restricted to trusted local networks or secure r
 
 ### Password Management
 
-Bitwarden will be used as the initial password manager for bootstrap credentials.
+Bitwarden cloud holds bootstrap and restore-critical credentials.
 
-Vaultwarden will eventually provide self-hosted password management.
+Vaultwarden provides self-hosted password management for day-to-day credentials.
 
 Sensitive credentials must not be stored in Git.
 
@@ -211,18 +211,19 @@ Backups are stored off-site in Google Drive and protected by these controls:
 - The restic repository password is stored in Bitwarden cloud and on paper, never only in Vaultwarden.
 - rclone uses the `drive.file` scope, so it can only access files it created.
 - `rclone.conf` and the restic password file are readable only by root and are never committed to Git. Ansible deploys them from Ansible Vault values.
-- Failed or missed backups trigger an email through healthchecks.io.
+- Failed or missed backups trigger an alert through healthchecks.io, by ntfy and email.
 - The Google account uses multi-factor authentication.
 
 ## 10. Security Auditing and Monitoring
 
-Security monitoring will be introduced as the infrastructure grows.
-
-### Planned Tools and Activities
+### Tools and Activities
 
 - Gitleaks for secret detection.
-- Fail2ban for intrusion prevention.
+- Fail2ban for SSH brute-force protection on every host.
+- CrowdSec for intrusion prevention on the reverse proxy host. See [Intrusion Prevention with CrowdSec](crowdsec.md).
+- Uptime Kuma, healthchecks.io, and ntfy for availability monitoring and alerts. See [Uptime Monitoring with Uptime Kuma](uptime-kuma.md).
 - Lynis for Linux security auditing.
+- Wazuh SIEM and a CIS benchmark assessment (Phase 8, Part 2).
 - System log review.
 - Docker image and vulnerability review.
 - Proxmox update monitoring.
@@ -293,7 +294,9 @@ The following checklist tracks the implementation of the security baseline.
 ### Monitoring
 
 - [x] Lynis baseline audit completed.
-- [ ] Security monitoring implemented.
+- [x] Service monitoring and phone alerts implemented (Uptime Kuma, ntfy).
+- [x] Intrusion prevention on the reverse proxy implemented (CrowdSec).
+- [ ] Security monitoring implemented (Wazuh).
 - [ ] Periodic security review scheduled.
 
 ## 13. Related Documentation
@@ -303,4 +306,5 @@ The following checklist tracks the implementation of the security baseline.
 - [DNS Host](../hosts/dns.md)
 - [Applications Host](../hosts/apps.md)
 - [Vault Host](../hosts/vault.md)
+- [Monitoring Host](../hosts/mon.md)
 - [Runbooks](../runbooks/README.md)

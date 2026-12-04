@@ -71,6 +71,7 @@ nav:
       - DNS: hosts/dns.md
       - Applications: hosts/apps.md
       - Vault: hosts/vault.md
+      - Monitoring: hosts/mon.md
 
   - Security:
       - Security Standards: security/README.md
@@ -78,13 +79,18 @@ nav:
       - Baseline Hardening: security/baseline-hardening.md
       - Docker and the Firewall: security/docker-firewall.md
       - Secrets Management: security/secrets-management.md
+      - Uptime Monitoring: security/uptime-kuma.md
+      - Intrusion Prevention: security/crowdsec.md
 
   - Operations:
       - Runbooks: runbooks/README.md
       - DNS Is Down: runbooks/dns-down.md
       - Certificate Renewal: runbooks/certificate-renewal.md
       - Restore From Backup: runbooks/restore-from-backup.md
+      - Unblock a Banned Address: runbooks/crowdsec-unban.md
 
   - Decisions:
       - ADR 0001 - Hypervisor and Layout: decisions/0001-hypervisor-and-layout.md
       - ADR 0002 - Backup Strategy: decisions/0002-backup-strategy.md
+      - ADR 0003 - Monitoring and Alerting: decisions/0003-monitoring-and-alerting.md
+      - ADR 0004 - Network Segmentation: decisions/0004-network-segmentation.md

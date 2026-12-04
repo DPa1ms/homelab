@@ -215,7 +215,7 @@ journalctl -u homelab-backup -n 50 --no-pager   # last backup's output
 sudo systemctl start homelab-backup             # run a backup now
 ```
 
-Failed or missed backups are reported by email through healthchecks.io.
+Failed or missed backups are reported through healthchecks.io, by ntfy and email.
 
 ### 6.1 Backup Requirements
 
@@ -256,6 +256,19 @@ General restoration procedure:
 7. Document the restoration.
 
 The detailed procedure, with the results of each restore drill, is in [Restore From Backup](restore-from-backup.md).
+
+### 6.4 Responding to Monitoring Alerts
+
+Uptime Kuma alerts through ntfy. Which alerts fire together shows where to start; the full table is in [ADR 0003](../decisions/0003-monitoring-and-alerting.md#reading-the-alerts).
+
+| Alerts | Where to start |
+|---|---|
+| A host's ping and all its services | The guest itself: Proxmox console, state, resources |
+| Services only, the host still pings | The application: containers, logs, Nginx Proxy Manager |
+| The DNS check and every `*.lab` check | AdGuard Home; see [DNS Is Down](dns-down.md) |
+| Everything, including `pveLab` | The Proxmox host or the network |
+| healthchecks.io reports `mon` silent | `mon` itself |
+| A CrowdSec ban | See [Unblock a Banned Address](crowdsec-unban.md) |
 
 ## 7. DNS Maintenance
 
@@ -342,6 +355,7 @@ The following procedures will be expanded into dedicated documents as the infras
 | DNS troubleshooting | [DNS Is Down](dns-down.md) | Documented, not yet tested |
 | Certificate renewal | [Certificate Renewal](certificate-renewal.md) | Documented, not yet tested |
 | Security incident response | Incident containment and recovery | Initial documentation |
+| CrowdSec bans | [Unblock a Banned Address](crowdsec-unban.md) | Documented, tested Dec 4, 2026 |
 
 ## 12. Related Documentation
 

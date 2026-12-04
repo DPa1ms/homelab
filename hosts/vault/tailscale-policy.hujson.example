@@ -5,6 +5,8 @@
   "tagOwners": {
     // Only tailnet admins can apply tag:server to a device
     "tag:server": ["autogroup:admin"],
+    // The monitoring server (mon) gets its own tag, so its access stays narrow
+    "tag:monitor": ["autogroup:admin"],
   },
 
   "acls": [
@@ -19,6 +21,12 @@
       "action": "accept",
       "src": ["autogroup:member"],
       "dst": ["autogroup:self:*"],
+    },
+    // Uptime Kuma on mon can check Vaultwarden over HTTPS, and nothing else
+    {
+      "action": "accept",
+      "src": ["tag:monitor"],
+      "dst": ["tag:server:443"],
     },
     // Servers get no access to anything: no rule allows tag:server as a source
   ],

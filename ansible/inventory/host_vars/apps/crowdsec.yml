@@ -1,0 +1,5 @@
+---
+# Never ban the admin workstation or mon. Kuma's npm.lab check gets a 403
+# every minute by design, which CrowdSec could otherwise read as probing.
+# Built from inventory values, so no addresses are written here.
+crowdsec_whitelist_cidrs: "{{ common_mgmt_networks + [hostvars['mon']['ansible_host'] ~ '/32'] }}"

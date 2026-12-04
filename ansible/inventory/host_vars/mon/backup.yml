@@ -1,0 +1,7 @@
+---
+restic_backup_paths:
+  - /opt/stacks/uptime-kuma
+# Kuma stops for a few seconds so its SQLite database is consistent
+restic_backup_stop_stacks:
+  - uptime-kuma
+restic_backup_time: "02:50"

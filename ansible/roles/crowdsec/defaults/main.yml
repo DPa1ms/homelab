@@ -1,0 +1,19 @@
+---
+# Hub collections to install on top of what the package sets up by default
+# (the package detects SSH in the systemd journal and installs crowdsecurity/linux).
+crowdsec_collections:
+  - crowdsecurity/nginx-proxy-manager
+
+# Nginx Proxy Manager writes its access and error logs here (the ./data/logs
+# folder of the npm stack)
+crowdsec_npm_log_dir: /opt/stacks/npm/data/logs
+
+# Addresses CrowdSec never bans (CIDR). Replaces the default whitelist of all
+# private ranges, which would hide every attack coming from the LAN.
+crowdsec_whitelist_cidrs: []
+
+# Ban notifications go to this ntfy topic (encrypted in host_vars/<host>/secrets.yml)
+crowdsec_ntfy_server: https://ntfy.sh
+crowdsec_ntfy_topic: ""
+
+crowdsec_ban_duration: 4h

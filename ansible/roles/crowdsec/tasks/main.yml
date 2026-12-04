@@ -1,0 +1,120 @@
+---
+- name: Refuse to run without a whitelist or notification topic
+  ansible.builtin.assert:
+    that:
+      - crowdsec_whitelist_cidrs | length > 0
+      - crowdsec_ntfy_topic | length > 0
+    fail_msg: >-
+      crowdsec_whitelist_cidrs must list the trusted addresses, and
+      crowdsec_ntfy_topic must be set (encrypted) in host_vars/<host>/secrets.yml.
+
+- name: Install repository prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add CrowdSec's apt repository
+  ansible.builtin.deb822_repository:
+    name: crowdsec
+    types: deb
+    uris: https://packagecloud.io/crowdsec/crowdsec/any
+    suites: any
+    components: main
+    signed_by: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+
+# Debian 13 also packages CrowdSec, but an older release. Prefer CrowdSec's
+# own repository for the engine and the bouncer.
+- name: Prefer CrowdSec's repository over Debian's
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/crowdsec
+    content: |
+      Package: crowdsec*
+      Pin: origin packagecloud.io
+      Pin-Priority: 1001
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install CrowdSec and the iptables firewall bouncer
+  ansible.builtin.apt:
+    name:
+      - crowdsec
+      - crowdsec-firewall-bouncer-iptables
+    state: present
+    update_cache: true
+
+- name: Install hub collections
+  ansible.builtin.command:
+    cmd: "cscli collections install {{ item }}"
+    creates: "/etc/crowdsec/collections/{{ item | basename }}.yaml"
+  loop: "{{ crowdsec_collections }}"
+  notify: Reload crowdsec
+
+# The default parser ignores every private address. This lab is only reached
+# from the LAN, so that would hide every attack. homelab-whitelist.yaml
+# trusts only the addresses that must never be banned.
+- name: Remove the default whitelist of all private networks
+  ansible.builtin.command:
+    cmd: cscli parsers remove crowdsecurity/whitelists --force
+    removes: /etc/crowdsec/parsers/s02-enrich/whitelists.yaml
+  notify: Reload crowdsec
+
+- name: Install the homelab whitelist
+  ansible.builtin.template:
+    src: homelab-whitelist.yaml.j2
+    dest: /etc/crowdsec/parsers/s02-enrich/homelab-whitelist.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload crowdsec
+
+- name: Read Nginx Proxy Manager's logs
+  ansible.builtin.template:
+    src: acquis-npm.yaml.j2
+    dest: /etc/crowdsec/acquis.d/npm.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart crowdsec
+
+- name: Send ban notifications to ntfy
+  ansible.builtin.template:
+    src: http.yaml.j2
+    dest: /etc/crowdsec/notifications/http.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart crowdsec
+
+- name: Install the decision profiles (ban and notify)
+  ansible.builtin.template:
+    src: profiles.yaml.j2
+    dest: /etc/crowdsec/profiles.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart crowdsec
+
+# Docker-published ports (NPM's 80 and 443) skip the INPUT chain, so bans
+# must also be added to DOCKER-USER. The package writes the bouncer's API key
+# into this file, so only this one line is changed.
+- name: Apply bans to Docker-published ports as well
+  ansible.builtin.replace:
+    path: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+    regexp: '^#\s*- DOCKER-USER\s*$'
+    replace: "  - DOCKER-USER"
+  notify: Restart firewall bouncer
+
+- name: Enable CrowdSec and the firewall bouncer
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - crowdsec
+    - crowdsec-firewall-bouncer

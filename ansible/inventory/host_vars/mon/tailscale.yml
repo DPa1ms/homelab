@@ -1,0 +1,5 @@
+---
+# mon joins the tailnet only so Uptime Kuma can check Vaultwarden over the
+# same path phones use. The access policy allows tag:monitor -> tag:server:443.
+tailscale_tags:
+  - tag:monitor

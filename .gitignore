@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 !.env.*.example
+# Ansible templates for .env files hold only placeholders filled from the inventory
+!*.env.j2
 
 # Secrets
 secrets/

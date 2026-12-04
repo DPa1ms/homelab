@@ -78,9 +78,10 @@ The environment separates infrastructure services into dedicated guests.
 | dns | Unprivileged LXC | AdGuard Home | 1 | 512 MB | 4 GB |
 | apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget | 4 | 8 GB | 32 GB |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale | 2 | 2 GB | 16 GB |
+| mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale | 1 | 512 MB | 4 GB |
 | tmpl-debian | VM Template | Golden Debian image | N/A | N/A | ~4 GB |
 
-Monitoring and additional security services will be introduced in a later phase.
+A Wazuh SIEM VM is added later in Phase 8.
 
 ### Guest Responsibilities
 
@@ -90,7 +91,7 @@ Provides network-wide DNS filtering and DNS management through AdGuard Home.
 
 #### apps
 
-Hosts general-purpose applications using Docker Compose.
+Hosts general-purpose applications using Docker Compose. CrowdSec reads Nginx Proxy Manager's logs and bans attacking addresses on this host's firewall.
 
 Initial services include:
 
@@ -102,6 +103,10 @@ Additional applications may be deployed here as the environment grows.
 #### vault
 
 Provides self-hosted password management through Vaultwarden and remote connectivity through Tailscale.
+
+#### mon
+
+Runs Uptime Kuma, which monitors every host and service and sends alerts through ntfy. It is separate from everything it watches; see [ADR 0003](decisions/0003-monitoring-and-alerting.md).
 
 #### tmpl-debian
 
@@ -123,7 +128,9 @@ flowchart LR
 		dns["dns (LXC)<br/>AdGuard Home"]
         	apps["apps (VM)<br/>Nginx Proxy Manager + Actual Budget"]
         	vault["vault (VM)<br/>Vaultwarden"]
+		mon["mon (LXC)<br/>Uptime Kuma"]
 	end
+	ntfy["ntfy.sh<br/>phone alerts"]
 
 	internet --- router
 	router --- clients
@@ -133,9 +140,12 @@ flowchart LR
 	remote --> ts --> vault
 	apps -. "DNS-01 challenge" .-> cf
 	pve -. "restic over rclone<br/>(every guest and the host)" .-> gd
+	mon -. "checks" .-> dns
+	mon -. "checks" .-> apps
+	mon -. "checks" .-> vault
+	mon -. "tag:monitor" .-> ts
+	mon -. "alerts" .-> ntfy
 ```
-
-*Guests will be built in phases 4-6*
 
 The homelab uses static IP assignments for infrastructure guests.
 
@@ -151,6 +161,8 @@ The actual addressing plan is maintained in a private record and is not committe
 | Cloudflare | Public DNS and DNS management |
 | Tailscale | Secure remote connectivity |
 | Google Drive | Encrypted off-site backups |
+| ntfy.sh | Phone alerts from Uptime Kuma, healthchecks.io, and CrowdSec |
+| healthchecks.io | Alerts when a backup or the monitoring heartbeat goes silent |
 
 ### Addressing
 
@@ -162,6 +174,9 @@ The following components require reserved addresses:
 - DNS container
 - Applications VM
 - Vault VM
+- Monitoring container
+
+Addresses are grouped so that logs show where traffic came from: lab guests use a reserved range outside the DHCP pool, and the purple-team attacker device has its own reservation. This identifies traffic but does not isolate it; see [ADR 0004](decisions/0004-network-segmentation.md).
 
 ### Domain and DNS
 
@@ -203,6 +218,9 @@ Shared automation includes:
 - Fail2ban
 - Docker installation
 - Tailscale installation and configuration
+- Encrypted backups (restic)
+- Monitoring heartbeat
+- CrowdSec intrusion prevention
 
 Reusable roles are maintained centrally to avoid duplicating configuration between hosts.
 
@@ -222,7 +240,10 @@ Current practices include:
 - Environment files excluded from version control.
 - Documentation of security decisions and operational procedures.
 
-Additional monitoring, vulnerability assessment, and host hardening will be introduced in later phases.
+- Uptime Kuma service monitoring with phone alerts.
+- CrowdSec intrusion prevention on the reverse proxy host.
+
+A Wazuh SIEM, a CIS benchmark assessment, and a purple-team exercise complete Phase 8.
 
 ## 9. Backup and Recovery Architecture
 
@@ -252,11 +273,10 @@ The restore procedure is in [Restore From Backup](runbooks/restore-from-backup.m
 
 Potential future additions include:
 
-- Infrastructure monitoring.
-- Security monitoring and auditing.
+- Security monitoring and auditing (Wazuh, Phase 8).
 - Additional self-hosted applications.
 - Automated backup verification.
 - Optional local backup disk for faster restores.
-- Network segmentation and VLANs.
+- Network segmentation and VLANs, if VLAN-capable hardware is added (see [ADR 0004](decisions/0004-network-segmentation.md)).
 
 New services should follow the existing documentation, security, and backup practices before being introduced into production use.

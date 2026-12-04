@@ -10,13 +10,15 @@ Every secret has exactly one authoritative home, and none of them is stored in p
 | Secret | Stored in | Used by | Notes |
 |---|---|---|---|
 | Ansible Vault password | `~/homelab-private/.vault-pass` on the admin workstation; copy in Bitwarden cloud | Ansible | Never in the repository or Vaultwarden |
-| Tailscale auth key | `ansible/inventory/host_vars/vault/secrets.yml`, encrypted | `tailscale` role | One-time, tagged, one-day expiry; revoked automatically after use |
+| Tailscale auth keys | `host_vars/vault/secrets.yml` and `host_vars/mon/secrets.yml`, encrypted | `tailscale` role | One-time and tagged (`tag:server` or `tag:monitor`); revoked automatically after use |
 | Cloudflare API token | Nginx Proxy Manager data on `apps` | Certificate renewal | Limited to `Zone:DNS:Edit` on one zone; entered only in the web UI |
 | Vaultwarden master password | Bitwarden cloud | Vaultwarden | Stays in Bitwarden cloud, because it is needed to restore Vaultwarden |
 | Restic repository password | Bitwarden cloud and on paper; `group_vars/backup_hosts/secrets.yml`, encrypted | `restic_backup` role | Must never live only in Vaultwarden; losing it makes every backup unreadable |
 | Google Drive token (rclone) | `group_vars/backup_hosts/secrets.yml`, encrypted; the workstation's own rclone config | `restic_backup` role | `drive.file` scope: sees only files rclone created |
-| healthchecks.io ping URLs | `host_vars/<host>/secrets.yml`, encrypted | Backup alerts | Anyone with a URL could report a false success |
-| Web UI logins (Proxmox, AdGuard Home, Nginx Proxy Manager, Actual Budget) | Bitwarden cloud | Administration | Two-factor authentication where supported |
+| healthchecks.io ping URLs | `host_vars/<host>/secrets.yml`, encrypted | Backup alerts and the `mon` heartbeat | Anyone with a URL could report a false success |
+| ntfy topic name | Bitwarden cloud; `host_vars/apps/secrets.yml`, encrypted (CrowdSec); entered in Uptime Kuma and healthchecks.io | All phone alerts | On ntfy.sh a topic has no password: anyone who knows the name can read and send alerts |
+| CrowdSec Console enrolment key | Not stored | Enrolling `apps` once | One-time; used directly on the host |
+| Web UI logins (Proxmox, AdGuard Home, Nginx Proxy Manager, Actual Budget, Uptime Kuma, CrowdSec Console, healthchecks.io) | Bitwarden cloud | Administration | Two-factor authentication where supported |
 | TOTP recovery keys | Bitwarden cloud | Account recovery | — |
 | SSH private key | Admin workstation `~/.ssh/` | All hosts | Never copied to servers |
 
@@ -84,3 +86,4 @@ Application `.env` files are never committed. Each stack that needs one has a `.
 | Restic repository password | Suspected leak | `sudo hrestic key add`, then `sudo hrestic key remove <old id>`; update Bitwarden, the paper copy, and the encrypted value |
 | Ansible Vault password | Suspected leak | Generate a new password, re-encrypt each value with `ansible-vault encrypt_string`, and update the Bitwarden copy |
 | Web UI passwords | Suspected leak | Change in the application and in Bitwarden |
+| ntfy topic | Suspected leak, or spam alerts | Generate a new topic name, update Bitwarden, the encrypted `crowdsec_ntfy_topic`, Uptime Kuma, healthchecks.io, and the phone subscription, then rerun the playbook for `apps` |

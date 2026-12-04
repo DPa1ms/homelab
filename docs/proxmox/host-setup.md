@@ -234,6 +234,7 @@ The datacenter firewall is enabled with a default `DROP` input policy.
 | Built-in | TCP 8006, 22 | `management` IP set | Replaces Proxmox's default local-network allowance |
 | ACCEPT | Cluster traffic | Cluster IP set | Communication with cluster peers |
 | ACCEPT | ICMP (ping) | LAN IP set | Reachability checks |
+| ACCEPT | TCP 8006 | `monitor` IP set | Uptime Kuma's Proxmox UI check from `mon`. SSH is not opened |
 
 Proxmox automatically allows the web UI and SSH from the detected local network unless an IP set named `management` is defined. The `management` IP set contains only the admin addresses, which replaces that default. A port scan from a non-admin LAN device confirmed ports 22 and 8006 are filtered:
 
