@@ -183,11 +183,11 @@
             priority: 100
     status_code: [200, 201]
   when: wazuh_server_ism_policy.status == 404
-  register: wazuh_server_ism_created
   changed_when: true
   no_log: true
 
-# The template only covers indices created from now on
+# The template only covers indices created from now on, so existing indices
+# get the policy in the same run that creates it
 - name: Apply the retention policy to existing alert indices
   ansible.builtin.uri:
     url: "{{ wazuh_server_indexer_url }}/_plugins/_ism/add/wazuh-alerts-*"
@@ -199,6 +199,6 @@
     body_format: json
     body:
       policy_id: wazuh-alerts-retention
-  when: wazuh_server_ism_created is changed
+  when: wazuh_server_ism_policy.status == 404
   changed_when: true
   no_log: true
