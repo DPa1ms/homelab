@@ -1,7 +1,8 @@
 ---
 site_name: Homelab Documentation
 site_description: Documentation, architecture, and operational guides for my homelab infrastructure.
-site_author: Homelab Administrator
+site_author: DPa1ms
+site_url: https://dpa1ms.github.io/homelab/
 
 repo_name: DPa1ms/homelab
 repo_url: https://github.com/DPa1ms/homelab

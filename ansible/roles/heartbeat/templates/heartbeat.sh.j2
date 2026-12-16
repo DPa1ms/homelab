@@ -9,13 +9,26 @@ set +a
 
 # The nightly backup stops the service on purpose. Skip this run instead of
 # reporting a failure; healthchecks.io's grace time covers the gap.
-if systemctl is-active --quiet homelab-backup.service; then
-  exit 0
-fi
+# The backup is a Type=oneshot service, which stays "activating" (not
+# "active") for its whole run, so both states count as running.
+case "$(systemctl show -p ActiveState --value homelab-backup.service)" in
+  active | activating) exit 0 ;;
+esac
 
-if [ -n "${CHECK_URL:-}" ] && ! curl -fsS -m 10 -o /dev/null "$CHECK_URL"; then
-  curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL}/fail" || true
-  exit 1
+# A service that was just restarted (for example right after the backup)
+# can take a minute to answer, so retry for about two minutes before
+# reporting it down.
+if [ -n "${CHECK_URL:-}" ]; then
+  for attempt in $(seq 1 12); do
+    if curl -fsS -m 10 -o /dev/null "$CHECK_URL" 2>/dev/null; then
+      break
+    fi
+    if [ "$attempt" -eq 12 ]; then
+      curl -fsS -m 10 --retry 3 -o /dev/null "${HC_URL}/fail" || true
+      exit 1
+    fi
+    sleep 10
+  done
 fi
 
 curl -fsS -m 10 --retry 3 -o /dev/null "$HC_URL"

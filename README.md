@@ -1,44 +1,37 @@
 # Homelab
 
-This is my self-hosted homelab built on Proxmox VE. It is focused on learning infrastructure management, networking, automation, security, and self-hosted services.
+A self-hosted lab on Proxmox VE, built as a cybersecurity student to practise what defending real infrastructure takes: hardening, monitoring, intrusion prevention, backups that are actually restored, and documenting every decision. Every host is configured with Ansible, and every phase ends with tests before moving on.
 
-## Project Goals
+**Documentation site:** <https://dpa1ms.github.io/homelab/>
 
-- Build and maintain a self-hosted environment
-- Learn virtualization and Linux administration
-- Automate configuration and deployment with Ansible
-- Deploy containerized applications using Docker Compose
-- Implement secure remote access using Tailscale
-- Maintain reliable backups, documentation, and recovery procedures
+## What This Demonstrates
 
-## Infrastructure Overview
+| Area | What was built | Evidence |
+|---|---|---|
+| **Security monitoring** | Wazuh SIEM with agents on all six hosts, including the hypervisor: log collection, file integrity monitoring (with who-data on VMs), vulnerability detection, and a CIS Debian 13 benchmark baseline. Serious alerts go to a phone | [Security Monitoring with Wazuh](docs/security/wazuh.md) |
+| **Intrusion prevention** | CrowdSec on the reverse proxy host, with bans enforced on Docker-published ports as well as the host; tested from a non-whitelisted device | [Intrusion Prevention](docs/security/crowdsec.md) |
+| **Backup and recovery** | restic backups, encrypted on each host before going off-site; restore drills timed end to end | [Restore From Backup](docs/runbooks/restore-from-backup.md) |
+| **Hardening and least privilege** | Default-drop firewalls at two layers (Proxmox and UFW), admin-only IP sets, key-only SSH, two-factor authentication, the password manager reachable only over Tailscale with a tag-based policy; Lynis audit before and after | [Security](docs/security/README.md) |
+| **Infrastructure as code** | Ansible roles for every host; Wazuh deployed with the vendor's roles from a pinned git submodule; runs are idempotent; lint and secret scanning in CI | [Architecture](docs/architecture.md) |
+| **Secrets management** | Ansible Vault for every secret, nothing in plain text in Git, Gitleaks in pre-commit and CI | [Secrets Management](docs/security/secrets-management.md) |
+| **Engineering decisions** | Architecture Decision Records for the hypervisor layout, backups, monitoring, network design, and the SIEM, each with the options considered and the trade-offs | [Decisions](docs/decisions/0001-hypervisor-and-layout.md) |
 
-The homelab runs on an HP EliteDesk 800 G6 Mini using Proxmox VE as its hypervisor.
+Each write-up includes the problems found while building it and how they were fixed, for example a Wazuh integration that was configured correctly but never delivered an alert, and a heartbeat check that misread a backup's state.
+
+## Infrastructure
+
+One HP EliteDesk 800 G6 Mini (i7-10700, 32 GB RAM, 512 GB NVMe) running Proxmox VE:
 
 | Guest | Platform | Primary Services |
 |---|---|---|
 | dns | Unprivileged LXC | AdGuard Home |
-| apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget |
+| apps | Debian VM | Docker, Nginx Proxy Manager, Actual Budget, CrowdSec |
 | vault | Debian VM | Docker, Vaultwarden, Tailscale |
 | mon | Unprivileged LXC | Docker, Uptime Kuma, Tailscale |
 | siem | Debian VM | Wazuh SIEM (indexer, manager, dashboard) |
 | tmpl-debian | VM Template | Golden Debian image |
 
-`apps` also runs CrowdSec. Every host, including the Proxmox host, runs a Wazuh agent that reports to `siem`.
-
-For detailed hardware specifications, storage allocation, and network architecture, see [Architecture Documentation](docs/architecture.md).
-
-## Repository Structure
-
-```text
-homelab/
-├── docs/          # Project wiki and documentation
-├── hosts/         # Host-specific service configurations
-├── ansible/       # Shared infrastructure automation
-├── .github/       # GitHub Actions workflows
-├── mkdocs.yml     # Documentation site configuration
-└── README.md      # Project overview
-```
+Every host, including the Proxmox host, runs a Wazuh agent and backs up nightly. Nothing is exposed to the internet: lab services are reached on the LAN through the reverse proxy, and the password manager only over Tailscale. See [Architecture](docs/architecture.md) for the diagram, storage, and network design.
 
 ## Technology Stack
 
@@ -51,29 +44,49 @@ homelab/
 - **DNS:** AdGuard Home
 - **Remote Access:** Tailscale
 - **Password Management:** Vaultwarden
-- **Documentation:** MkDocs
-- **Version Control:** Git and GitHub
-- **Secret Detection:** Gitleaks
 - **Backups:** restic and rclone to Google Drive
 - **Monitoring and Alerts:** Uptime Kuma, healthchecks.io, ntfy
 - **Intrusion Prevention:** CrowdSec, Fail2ban
 - **Security Monitoring:** Wazuh SIEM, CIS Debian 13 benchmark
+- **Documentation:** MkDocs
+- **CI and Code Quality:** GitHub Actions, pre-commit, Gitleaks, yamllint, ansible-lint
+
+## Repository Structure
+
+```text
+homelab/
+├── docs/          # Project wiki: architecture, hosts, security write-ups, runbooks, decisions
+├── hosts/         # Host-specific files: Compose stacks, Wazuh rules, example configurations
+├── ansible/       # Playbooks, roles, and inventory (real inventory and secrets stay private)
+│   └── vendor/    # Wazuh's Ansible roles, a git submodule pinned to v4.14.11
+├── .github/       # GitHub Actions workflows
+└── mkdocs.yml     # Documentation site configuration
+```
+
+## Using This Repository
+
+The repository is written for this lab, but the roles are general:
+
+```bash
+git clone --recurse-submodules https://github.com/DPa1ms/homelab.git
+cd homelab/ansible
+cp inventory/hosts.yml.example inventory/hosts.yml   # then fill in your own hosts
+```
+
+Secrets are Ansible Vault values; each `*.example` file shows the variables a role expects. The [host pages](docs/hosts/dns.md) describe the manual steps (creating each guest in Proxmox) that come before the playbooks.
 
 ## Security Practices
 
-- Secrets and credentials are excluded from Git
-- Gitleaks scans staged changes before commits
-- YAML validation and formatting checks run through pre-commit
+- Secrets and credentials never appear in Git in plain text
+- Gitleaks scans every commit locally and in CI
+- YAML, Ansible, and documentation builds are checked by pre-commit and GitHub Actions
 - Vaultwarden is reachable only over Tailscale, with a least-privilege access policy
 - Uptime Kuma and healthchecks.io send outage and backup alerts to a phone
 - CrowdSec bans attacking addresses on the reverse proxy host, including on Docker-published ports
-- Wazuh collects security events from every host, with file integrity monitoring, vulnerability detection, and a CIS benchmark baseline; serious alerts go to a phone
-- Infrastructure configuration is managed through version control
+- Wazuh collects security events from every host and sends serious alerts to a phone
 - Backups are encrypted before leaving the host, and restores are tested
 
 ## Documentation
-
-The project wiki is maintained using MkDocs.
 
 | Documentation | Description |
 |---|---|
@@ -93,8 +106,13 @@ The project wiki is maintained using MkDocs.
 
 ## Project Status
 
-Phases 0–7 are complete. Currently in **Phase 8 — Monitoring and Security Improvements**.
+The lab is built in phases, each with a checklist that must pass before the next begins.
 
-The infrastructure will be built incrementally, with each phase requiring documented completion criteria before proceeding.
+- **Done:** Proxmox hardening, the golden template and Ansible, DNS, applications, the password manager, encrypted backups with restore drills, uptime monitoring, CrowdSec, and the Wazuh SIEM.
+- **Next:** a purple-team exercise from a Kali laptop on the network, attacking the lab and recording what was blocked, detected, and alerted; then final hardening measured against the Lynis and CIS baselines.
 
-See the project wiki and roadmap for implementation progress.
+Progress by phase is on the [documentation home page](docs/index.md).
+
+## License
+
+[MIT](LICENSE)

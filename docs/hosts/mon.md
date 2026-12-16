@@ -91,7 +91,7 @@ Two recurring maintenance windows pause only the checks whose containers a night
 
 ### Heartbeat
 
-The `heartbeat` role installs a timer that runs every 5 minutes. If Kuma answers on `127.0.0.1:3001`, it pings healthchecks.io; if not, it sends a failure ping so the alert is immediate. It skips runs while `mon`'s own backup is stopping Kuma. If `mon` stops entirely, the pings stop and healthchecks.io alerts after its grace time.
+The `heartbeat` role installs a timer that runs every 5 minutes. If Kuma answers on `127.0.0.1:3001`, it pings healthchecks.io; if Kuma still has not answered after about two minutes of retries, it sends a failure ping so the alert is immediate. It skips runs while `mon`'s own backup is running (the backup is a oneshot service, so `activating` counts as running), and the retries cover the minute or so Kuma takes to start again after the backup. If `mon` stops entirely, the pings stop and healthchecks.io alerts after its grace time.
 
 ### Kuma Hardening
 
@@ -134,4 +134,5 @@ Kuma stops for a few seconds during its backup. Backups are configured by the `r
 - **Maintenance window effective date range.** When a maintenance window was created, Kuma filled in an effective date range of a single day, so the recurring window expired and never ran. Nothing reports this: the window looks configured. Fixed by leaving the date range open-ended. Check this field whenever a window is created or edited.
 
 - **`/dev/net/tun` and the Vaultwarden check.** Both first failed because of typos (the container ID and the tailnet name), not configuration problems. Worth checking first if either fails after a rebuild.
+- **False heartbeat alert during the backup (Dec 5, 2026).** A heartbeat run at 02:55:32 landed while `mon`'s backup had Kuma stopped, and sent a failure ping instead of skipping. The skip used `systemctl is-active`, but the backup is a `Type=oneshot` service, which reports `activating` rather than `active` for its whole run, so the check never matched. Earlier nights passed only because no heartbeat happened to fall inside the one-minute backup. Fixed by treating both `active` and `activating` as running. The local check also now retries for about two minutes, so a run straight after the backup, while Kuma is still starting, does not alert either. healthchecks.io has no scheduled maintenance windows (only manual pause and resume through its API), so the fix belongs in the script.
 - **Proxmox UI check without certificate validation.** Accepted: `pveLab` uses a self-signed certificate, and the check only needs to know the UI answers.
